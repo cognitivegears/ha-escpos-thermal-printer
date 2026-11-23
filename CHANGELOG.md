@@ -9,9 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Scan for and pair Bluetooth Classic printers from the setup dialog, with no
-  terminal commands. This needs access to the host's D-Bus (`/run/dbus`);
-  without it, pair the printer on the host and enter its MAC address.
+- Print emoji with a bundled monochrome font
+- Print emoji with a bundled monochrome font
 - **Configurable max image height.** A new per-printer option, **Max image
   height**, replaces the fixed 8192-row cap on processed images (range
   1024–65536, default 8192, so nothing changes unless you set it). The
@@ -42,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   model dropdown, aliased to the TM-T20II and TM-T88V profiles, from users'
   calibration reports (#174, #208). CP1252 didn't print correctly on the
   PP-6900; use CP858 there.
+- Scan for and pair Bluetooth Classic printers from the setup dialog, with no
+  terminal commands. This needs access to the host's D-Bus (`/run/dbus`);
+  without it, pair the printer on the host and enter its MAC address.
 - Print to Bluetooth LE pocket and label printers, through a local Bluetooth
   adapter or a connectable Bluetooth proxy. Add the integration and choose
   **Bluetooth Low Energy (BLE)**. See
