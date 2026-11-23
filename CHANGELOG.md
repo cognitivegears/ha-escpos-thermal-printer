@@ -9,9 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The shopping list blueprint can print each item's description below it. Off
-  by default; turn on **Print descriptions**. A list can have up to 200 rows,
-  and each description line counts as one. (#236)
+- Add German translations and parity coverage
 - Emoji now print. Until now they came out as `?`. This applies to
   `print_text_utf8`, to `print_message` with `utf8: true` and no image, and to
   `print_text_image`. Lines with emoji are printed as small images using a
@@ -58,12 +56,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Only the Crafts&Co Fichero Mini Pocket Printer (4777, firmware V3.20) profile
   is confirmed on hardware. The Fichero D11s and Fichero 3561 profiles are not
   yet confirmed. Please send test reports to [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
+- The shopping list blueprint can print each item's description below it. Off
+  by default; turn on **Print descriptions**. A list can have up to 200 rows,
+  and each description line counts as one. (#236)
 
 ### Changed
 
-- The calibration wizard now cuts the paper after each test page, so you can
-  read it without pulling it out by hand. Printers without a cutter still only
-  feed. (#234)
 - The notify entity accepts the extra keyword arguments that upcoming Home
   Assistant releases add to `async_send_message`.
 - `qrcode` bumped from 8.2 to 8.3.1 and `wcwidth` from 0.9.5 to 0.9.6.
@@ -76,6 +74,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The last-image-print diagnostic sensor is now push-updated from the
   adapter as each image print finishes or fails, instead of polling every
   5 minutes.
+- The calibration wizard now cuts the paper after each test page, so you can
+  read it without pulling it out by hand. Printers without a cutter still only
+  feed. (#234)
 
 ### Fixed
 
