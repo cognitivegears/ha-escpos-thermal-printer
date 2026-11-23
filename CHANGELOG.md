@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Update Last Print immediately and guard printer buttons during reload
 - Printers with a USB serial number or a known MAC address no longer log a
   `DeviceInfo` deprecation warning on Home Assistant 2026.12. The old code
   would have stopped working in 2027.12.
