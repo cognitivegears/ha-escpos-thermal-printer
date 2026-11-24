@@ -846,6 +846,7 @@ PRINT_MESSAGE_FIELDS: dict[Any, Any] = {
     vol.Optional("font"): _FONT,
     vol.Optional("line_height"): _LINE_HEIGHT,
     vol.Optional("utf8"): cv.boolean,
+    vol.Optional(ATTR_EMOJI): vol.In(EMOJI_MODES),
     vol.Optional("encoding"): cv.string,
     vol.Optional("cut"): _CUT,
     vol.Optional("feed"): _FEED,
