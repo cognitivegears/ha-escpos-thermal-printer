@@ -72,7 +72,20 @@ LED + resistor) for any future pulse test.
 
 ## Rongta RP850 (USB)
 
-Not yet tested.
+Not yet tested. **Required before the geek-port work is called done**: run
+the probe over USB (`--usb VID:PID`: status queries, `--no-asb` polling with
+the pin 3 jumper, listen, `--variants` pulse with the pull-up), record the
+results here, and enable the sense input for USB if polling works.
+
+## Completion checklist
+
+- [x] Output: `open_cash_drawer` action, device action, button (PR 1)
+- [ ] Sense input, poll mode, network printers (PR 2)
+- [ ] Push mode on network keepalive (PR 3)
+- [ ] **Rongta RP850 USB test** (probe script), then USB support for the sense
+      input if it passes
+- [ ] Hardware check in Home Assistant on both test printers (pulse with the
+      pull-up, sense with the jumper) before release
 
 ## Design direction
 
