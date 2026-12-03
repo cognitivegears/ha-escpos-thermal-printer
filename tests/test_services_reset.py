@@ -90,6 +90,30 @@ async def test_adapter_reset_marks_success_but_not_last_print() -> None:
     assert adapter._last_print is None
 
 
+async def test_adapter_reset_forgets_tracked_codepage() -> None:
+    """After ESC @ the printer is on codepage 0; python-escpos must not think
+    it is still on the old one, or a keepalive connection's next charcode()
+    skips the ESC t switch and garbles non-ASCII text."""
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+    printer = MagicMock()
+    printer.magic.encoding = "CP858"
+    adapter._connect = lambda: printer  # type: ignore[method-assign]
+
+    await adapter.reset(_FakeHass())  # type: ignore[arg-type]
+
+    assert printer.magic.encoding is None
+
+
+async def test_adapter_reset_tolerates_printer_without_magic_encoder() -> None:
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+    printer = MagicMock(spec=["hw", "close"])
+    adapter._connect = lambda: printer  # type: ignore[method-assign]
+
+    await adapter.reset(_FakeHass())  # type: ignore[arg-type]
+
+    printer.hw.assert_called_once_with("INIT")
+
+
 async def test_adapter_reset_failure_marks_offline() -> None:
     adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
     printer = MagicMock()

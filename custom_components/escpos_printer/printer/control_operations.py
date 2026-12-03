@@ -177,6 +177,15 @@ class ControlOperationsMixin:
         def _reset_inner(printer: Any) -> None:
             _LOGGER.debug("Sending printer reset (ESC @)")
             printer.hw("INIT")
+            # ESC @ puts the printer back on codepage 0, but python-escpos's
+            # MagicEncode still remembers the codepage it last selected and
+            # only emits ESC t when the requested one differs. On a keepalive
+            # connection the next job's charcode() would then skip the switch
+            # and print non-ASCII text in the wrong codepage. Forget the
+            # tracked codepage so the next job re-selects it.
+            magic = getattr(printer, "magic", None)
+            if magic is not None and hasattr(magic, "encoding"):
+                magic.encoding = None
 
         async with self._lock:
             printer, owned = await self._acquire_printer_or_offline(hass)
