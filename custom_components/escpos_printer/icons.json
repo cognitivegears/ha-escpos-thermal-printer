@@ -12,7 +12,8 @@
       "feed": {"default": "mdi:arrow-collapse-down"},
       "cut": {"default": "mdi:content-cut"},
       "beep": {"default": "mdi:volume-high"},
-      "sample_print": {"default": "mdi:receipt-text-check-outline"}
+      "sample_print": {"default": "mdi:receipt-text-check-outline"},
+      "open_cash_drawer": {"default": "mdi:cash-register"}
     }
   },
   "services": {
@@ -37,6 +38,7 @@
     "calibration_print": "mdi:ruler",
     "feed": "mdi:arrow-down-thick",
     "cut": "mdi:content-cut",
-    "beep": "mdi:bell-ring"
+    "beep": "mdi:bell-ring",
+    "open_cash_drawer": "mdi:cash-register"
   }
 }

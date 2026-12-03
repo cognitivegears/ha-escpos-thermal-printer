@@ -244,6 +244,47 @@ If the printer supports it.
 | times | int | Number of beeps (default 2) |
 | duration | int | Beep duration (default 4) |
 
+## escpos_printer.open_cash_drawer
+
+Pulses the printer's drawer-kick connector (the RJ11/RJ12 jack marked
+**DK**) to open a cash drawer.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| pin | int | `2` (default, the standard cash drawer pin) or `5` (the second drive output) |
+| pulse_ms | int | On-time in milliseconds, 2–510 in 2 ms steps (default 100) |
+
+```yaml
+action: escpos_printer.open_cash_drawer
+target:
+  entity_id: notify.receipt_printer
+data:
+  pin: 2
+```
+
+The device page also has an **Open cash drawer** button (pin 2, 100 ms). It
+is disabled by default; enable it under the printer's entities if a drawer
+is connected.
+
+**Other uses.** The connector pulls pin 2 or pin 5 to ground for the pulse
+length, with +24 V available on pin 4. A 24 V relay coil, door strike, or
+buzzer wired between pin 4 and pin 2 (or 5) is switched exactly like a
+drawer solenoid, so the action works as a timed trigger for those too.
+
+| Pin | Function |
+|-----|----------|
+| 1 | Frame ground |
+| 2 | Drive output 1 (pulse pulls it to ground) |
+| 3 | Drawer-open sense input |
+| 4 | +24 V |
+| 5 | Drive output 2 |
+| 6 | Signal ground |
+
+> **Warning:** these pins carry 24 V solenoid power, not logic-level
+> signals. Never connect them directly to a microcontroller or other logic
+> input, and never short pin 4 to ground (it can blow the printer's fuse).
+> The output is pulse-only: there is no way to hold a pin on.
+
 ## escpos_printer.calibration_print
 
 Prints a test sheet of dither/threshold swatches so you can pick the

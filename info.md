@@ -3,7 +3,7 @@
 Native Home Assistant control for ESC/POS thermal receipt printers connected via **Network (TCP/IP)**, **USB**, **Bluetooth**, or **Serial (UART/RS-232)**.
 
 - **Print services**: text (raw + UTF-8 transcoding), QR codes, barcodes, images, and free-form messages
-- **Control services**: paper feed, partial/full cut, beeper
+- **Control services**: paper feed, partial/full cut, beeper, cash drawer kick
 - **Notification platform**: pipe HA notifications straight to a printer
 - **Status binary sensor**: reachability check works for network, USB, Bluetooth, and serial
 - **Paper status sensor**: `ok` / `low` / `out` for network and USB printers, so you can automate on paper running low

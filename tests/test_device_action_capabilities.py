@@ -17,6 +17,7 @@ from custom_components.escpos_printer.device_action.constants import (
     ACTION_BEEP,
     ACTION_CUT,
     ACTION_FEED,
+    ACTION_OPEN_CASH_DRAWER,
     ACTION_PRINT_BARCODE,
     ACTION_PRINT_IMAGE,
     ACTION_PRINT_QR,
@@ -109,6 +110,7 @@ async def test_async_get_actions_empty_for_missing_device(hass: Any) -> None:
         (ACTION_FEED, {"lines"}),
         (ACTION_CUT, {"mode"}),
         (ACTION_BEEP, set()),
+        (ACTION_OPEN_CASH_DRAWER, set()),
     ],
 )
 async def test_capabilities_schema_per_action_type(

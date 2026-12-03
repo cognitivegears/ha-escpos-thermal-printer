@@ -63,7 +63,9 @@ from ..const import (
     ATTR_MODE,
     ATTR_OUTPUT_PATH,
     ATTR_PADDING,
+    ATTR_PIN,
     ATTR_POS,
+    ATTR_PULSE_MS,
     ATTR_REPEAT,
     ATTR_ROTATION,
     ATTR_ROW_SEPARATORS,
@@ -104,6 +106,7 @@ from ..security import (
     MAX_BEEP_DURATION,
     MAX_BEEP_TIMES,
     MAX_BOX_WIDTH,
+    MAX_DRAWER_PULSE_MS,
     MAX_FEED_LINES,
     MAX_FONT_PATH_LENGTH,
     MAX_FONT_SIZE_PT,
@@ -115,6 +118,7 @@ from ..security import (
     MAX_TABLE_ROWS,
     MAX_TEXT_LENGTH,
     MAX_URL_LENGTH,
+    MIN_DRAWER_PULSE_MS,
 )
 
 # `device_id` is a free-form field used by handlers to target a specific
@@ -814,6 +818,17 @@ BEEP_SCHEMA = _with_target_validation(
 )
 
 
+OPEN_CASH_DRAWER_SCHEMA = _with_target_validation(
+    {
+        **_TARGET_FIELDS,
+        vol.Optional(ATTR_PIN, default=2): vol.All(vol.Coerce(int), vol.In([2, 5])),
+        vol.Optional(ATTR_PULSE_MS): vol.All(
+            vol.Coerce(int), vol.Range(min=MIN_DRAWER_PULSE_MS, max=MAX_DRAWER_PULSE_MS)
+        ),
+    }
+)
+
+
 # Schema for the notify entity's `print_message` action. Wrapped in
 # `cv.make_entity_service_schema` by the notify platform itself, so we
 # only export the inner dict here.
@@ -841,6 +856,7 @@ __all__ = [
     "CALIBRATION_PRINT_SCHEMA",
     "CUT_SCHEMA",
     "FEED_SCHEMA",
+    "OPEN_CASH_DRAWER_SCHEMA",
     "PREVIEW_BOX_SCHEMA",
     "PREVIEW_IMAGE_SCHEMA",
     "PREVIEW_TABLE_SCHEMA",

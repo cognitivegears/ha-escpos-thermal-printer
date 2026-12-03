@@ -27,6 +27,7 @@ from custom_components.escpos_printer.const import (
     SERVICE_BEEP,
     SERVICE_CUT,
     SERVICE_FEED,
+    SERVICE_OPEN_CASH_DRAWER,
     SERVICE_PRINT_BARCODE,
     SERVICE_PRINT_IMAGE,
     SERVICE_PRINT_IMAGE_PATH,
@@ -74,6 +75,7 @@ _ALL_SERVICES = (
     SERVICE_FEED,
     SERVICE_CUT,
     SERVICE_BEEP,
+    SERVICE_OPEN_CASH_DRAWER,
 )
 
 
@@ -732,6 +734,7 @@ _TARGETED_SERVICES = frozenset(
         "feed",
         "cut",
         "beep",
+        "open_cash_drawer",
         "calibration_print",
     }
 )
@@ -747,7 +750,7 @@ _EXPECTED_TARGET_BLOCK = {
 
 
 def test_services_declare_target_and_drop_device_id_field() -> None:
-    """The 18 automation-facing services declare `target:` and no longer
+    """The 19 automation-facing services declare `target:` and no longer
     duplicate device selection as a `device_id` field; the three preview_*
     services (SupportsResponse.ONLY) keep the old device_id field and stay
     target-less.

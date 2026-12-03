@@ -28,6 +28,8 @@ from ..const import (
     ATTR_IMAGE,
     ATTR_LINES,
     ATTR_MODE,
+    ATTR_PIN,
+    ATTR_PULSE_MS,
     ATTR_SIZE,
     ATTR_TEXT,
     ATTR_TIMES,
@@ -35,11 +37,13 @@ from ..const import (
     ATTR_WIDTH,
     DOMAIN,
 )
+from ..security import MAX_DRAWER_PULSE_MS, MIN_DRAWER_PULSE_MS
 from .actions import _get_entry_id_from_device
 from .constants import (
     ACTION_BEEP,
     ACTION_CUT,
     ACTION_FEED,
+    ACTION_OPEN_CASH_DRAWER,
     ACTION_PRINT_BARCODE,
     ACTION_PRINT_IMAGE,
     ACTION_PRINT_QR,
@@ -117,6 +121,11 @@ async def async_get_actions(hass: HomeAssistant, device_id: str) -> list[dict[st
         {
             CONF_DOMAIN: DOMAIN,
             CONF_TYPE: ACTION_BEEP,
+            CONF_DEVICE_ID: device_id,
+        },
+        {
+            CONF_DOMAIN: DOMAIN,
+            CONF_TYPE: ACTION_OPEN_CASH_DRAWER,
             CONF_DEVICE_ID: device_id,
         },
     ]
@@ -237,6 +246,17 @@ def _get_capabilities_schema(action_type: str, cut_modes: list[str]) -> dict[str
                 {
                     vol.Optional(ATTR_TIMES): vol.All(vol.Coerce(int), vol.Range(min=1, max=10)),
                     vol.Optional(ATTR_DURATION): vol.All(vol.Coerce(int), vol.Range(min=1, max=10)),
+                }
+            )
+        },
+        ACTION_OPEN_CASH_DRAWER: {
+            "extra_fields": vol.Schema(
+                {
+                    vol.Optional(ATTR_PIN): vol.In([2, 5]),
+                    vol.Optional(ATTR_PULSE_MS): vol.All(
+                        vol.Coerce(int),
+                        vol.Range(min=MIN_DRAWER_PULSE_MS, max=MAX_DRAWER_PULSE_MS),
+                    ),
                 }
             )
         },

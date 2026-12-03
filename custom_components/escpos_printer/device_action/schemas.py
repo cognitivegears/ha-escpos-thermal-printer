@@ -26,6 +26,8 @@ from ..const import (
     ATTR_IMAGE,
     ATTR_LINES,
     ATTR_MODE,
+    ATTR_PIN,
+    ATTR_PULSE_MS,
     ATTR_SIZE,
     ATTR_TEXT,
     ATTR_TIMES,
@@ -33,10 +35,12 @@ from ..const import (
     ATTR_WIDTH,
     DOMAIN,
 )
+from ..security import MAX_DRAWER_PULSE_MS, MIN_DRAWER_PULSE_MS
 from .constants import (
     ACTION_BEEP,
     ACTION_CUT,
     ACTION_FEED,
+    ACTION_OPEN_CASH_DRAWER,
     ACTION_PRINT_BARCODE,
     ACTION_PRINT_IMAGE,
     ACTION_PRINT_QR,
@@ -146,6 +150,15 @@ _BEEP_SCHEMA: dict[vol.Marker | str, Any] = {
     vol.Optional(ATTR_DURATION): vol.All(vol.Coerce(int), vol.Range(min=1, max=10)),
 }
 
+_OPEN_CASH_DRAWER_SCHEMA: dict[vol.Marker | str, Any] = {
+    **_BASE_SCHEMA,
+    vol.Required(CONF_TYPE): ACTION_OPEN_CASH_DRAWER,
+    vol.Optional(ATTR_PIN): vol.All(vol.Coerce(int), vol.In([2, 5])),
+    vol.Optional(ATTR_PULSE_MS): vol.All(
+        vol.Coerce(int), vol.Range(min=MIN_DRAWER_PULSE_MS, max=MAX_DRAWER_PULSE_MS)
+    ),
+}
+
 ACTION_SCHEMA = vol.Any(
     vol.Schema(_PRINT_TEXT_UTF8_SCHEMA),
     vol.Schema(_PRINT_TEXT_SCHEMA),
@@ -155,4 +168,5 @@ ACTION_SCHEMA = vol.Any(
     vol.Schema(_FEED_SCHEMA),
     vol.Schema(_CUT_SCHEMA),
     vol.Schema(_BEEP_SCHEMA),
+    vol.Schema(_OPEN_CASH_DRAWER_SCHEMA),
 )

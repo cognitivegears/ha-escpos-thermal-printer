@@ -147,6 +147,7 @@ SERVICE_FEED = "feed"
 SERVICE_CUT = "cut"
 SERVICE_PRINT_BARCODE = "print_barcode"
 SERVICE_BEEP = "beep"
+SERVICE_OPEN_CASH_DRAWER = "open_cash_drawer"
 SERVICE_PRINT_BOX = "print_box"
 SERVICE_PRINT_TABLE = "print_table"
 SERVICE_PRINT_TEXT_IMAGE = "print_text_image"
@@ -187,6 +188,10 @@ ATTR_FORCE_SOFTWARE = "force_software"
 # Beep-related
 ATTR_TIMES = "times"
 ATTR_DURATION = "duration"
+
+# Drawer-kick connector
+ATTR_PIN = "pin"
+ATTR_PULSE_MS = "pulse_ms"
 
 # Image-related (v2)
 ATTR_IMAGE_WIDTH = "image_width"

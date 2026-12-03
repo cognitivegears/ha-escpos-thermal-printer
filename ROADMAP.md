@@ -22,32 +22,23 @@ New printers also get a fixable Settings → Repairs issue
 so it's discoverable without hunting through the integration's Configure
 menu. See [Calibration wizard](docs/calibration.md).
 
-### 2. Cash drawer service — and the drawer-kick port as a "geek port"
+### 2. Cash drawer service — and the drawer-kick port as a "geek port" — output shipped, input in progress
 
-**Core functionality**: `open_cash_drawer` (python-escpos `cashdraw`, pin 2/5)
-plus a matching device action, and optionally a button entity alongside the
-shipped Feed/Cut/Beep/Sample buttons (item 1). The one classic POS capability
-entirely absent from the integration.
+**Shipped: output.** `open_cash_drawer` (pin 2 or 5, 2–510 ms pulse), a
+matching device action, and an "Open cash drawer" button (disabled by
+default). The same pulse drives a 24 V relay, door strike, or buzzer; the
+action description and [services docs](docs/services.md#escpos_printeropen_cash_drawer)
+carry the 24 V safety warning.
 
-**Investigation: general-purpose I/O.** The drawer-kick connector (RJ11/RJ12)
-is electrically more than a cash-drawer plug, which makes it interesting as a
-cheap "geek port" for HA users without a drawer:
-
-- *Output*: `ESC p m t1 t2` fires a timed 24 V pulse on pin 2 or pin 5 with
-  configurable on/off duration — enough to drive a relay module, door strike,
-  or buzzer. Pulse-only, not level-hold, so it maps to an HA momentary
-  switch/button rather than a real GPIO line.
-- *Input*: the real-time status query `DLE EOT n=1` reports the drawer
-  kick-out connector pin 3 level, giving one readable sense line — a
-  binary_sensor for a door contact or any dry-contact switch, piggybacking on
-  the same poll loop as the existing paper sensor.
-
-Open questions for the investigation: which transports support the status
-read (network + USB likely, Bluetooth/serial to verify), per-model behavior of
-pulse timing limits, how to present this in the UI without confusing
-cash-drawer users (probably an "advanced" config option that renames the
-entities), and safety copy warning that pin voltage is 12/24 V solenoid drive,
-not logic-level.
+**Next: input (sense pin 3).** Hardware-tested on an Epson TM-T20II and a
+Rongta RP850 over Ethernet (see
+`docs/superpowers/specs/2026-11-30-geek-port-findings.md`). Both report the
+pin 3 level when polled (`DLE EOT 1` bit 2); only the Epson also pushes an
+ASB block when it changes. Plan: a binary_sensor with a per-printer mode
+(off / poll / push), defaulted from a table of known printers, then push
+mode on network keepalive connections. Open: USB transport (Rongta to be
+tested), Bluetooth/serial, and a way for users to report support for other
+models.
 
 ### 3. Text styling: `invert`, `density`, `font` on `print_text` / `print_message` — shipped
 

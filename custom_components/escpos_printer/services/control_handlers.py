@@ -13,8 +13,11 @@ from ..const import (
     ATTR_FEED_BEFORE_CUT,
     ATTR_LINES,
     ATTR_MODE,
+    ATTR_PIN,
+    ATTR_PULSE_MS,
     ATTR_TIMES,
 )
+from ..security import DEFAULT_DRAWER_PULSE_MS
 from ._handler_utils import _for_each_target
 
 _LOGGER = logging.getLogger(__name__)
@@ -53,3 +56,16 @@ async def handle_beep(call: ServiceCall) -> None:
         )
 
     await _for_each_target(call, "beep", _body)
+
+
+async def handle_open_cash_drawer(call: ServiceCall) -> None:
+    """Handle open_cash_drawer service call."""
+
+    async def _body(entry: Any, adapter: Any, _defaults: Any, _config: Any) -> None:
+        await adapter.open_cash_drawer(
+            call.hass,
+            pin=int(call.data.get(ATTR_PIN, 2)),
+            pulse_ms=int(call.data.get(ATTR_PULSE_MS, DEFAULT_DRAWER_PULSE_MS)),
+        )
+
+    await _for_each_target(call, "open_cash_drawer", _body)

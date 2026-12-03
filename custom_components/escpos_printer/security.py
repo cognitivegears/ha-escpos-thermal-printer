@@ -51,6 +51,15 @@ MAX_BEEP_TIMES = 9  # Maximum beep repetitions (python-escpos Escpos.buzzer() ha
 # (~100ms per tick on most supported printers).
 MAX_BEEP_DURATION = 9  # python-escpos Escpos.buzzer() hard limit
 
+# Drawer-kick connector (ESC p m t1 t2). Pins 2 and 5 are the two drive
+# outputs; the on-time is sent in 2 ms units as one byte (1-255), so the
+# usable range is 2-510 ms. 100 ms matches python-escpos's cashdraw()
+# default (t1 = 50) and opens typical drawer solenoids.
+DRAWER_PINS = (2, 5)
+MIN_DRAWER_PULSE_MS = 2
+MAX_DRAWER_PULSE_MS = 510
+DEFAULT_DRAWER_PULSE_MS = 100
+
 # Image processing bounds (mirror in `services.yaml` + voluptuous schemas).
 IMAGE_WIDTH_MIN = 16
 IMAGE_WIDTH_MAX = 2048
