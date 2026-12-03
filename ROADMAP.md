@@ -41,6 +41,11 @@ network keepalive connections; the Rongta RP850 **USB test**, required
 before this item is done, then USB support; and a way for users to report
 support for other models.
 
+**Later (follow-up to push mode):** push-mode printers already receive cover
+and paper status in every ASB block, so the existing cover-open and paper
+sensors could update instantly from that stream instead of the 5-minute
+`DLE EOT` poll.
+
 ### 3. Text styling: `invert`, `density`, `font` on `print_text` / `print_message` — shipped
 
 `invert` (white-on-black), `density` (0–8), and `font` (A/B) are now additive
