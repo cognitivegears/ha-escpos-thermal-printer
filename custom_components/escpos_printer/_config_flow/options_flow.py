@@ -32,6 +32,9 @@ from ..const import (
     CONF_CONNECTION_TYPE,
     CONF_DEFAULT_ALIGN,
     CONF_DEFAULT_CUT,
+    CONF_DRAWER_SENSE,
+    CONF_DRAWER_SENSE_DEVICE_CLASS,
+    CONF_DRAWER_SENSE_INVERT,
     CONF_IMPL,
     CONF_KEEPALIVE,
     CONF_LINE_WIDTH,
@@ -54,6 +57,10 @@ from ..const import (
     DEFAULT_SERIAL_WRITE_CHUNK_SIZE,
     DEFAULT_STATUS_INTERVAL_SERIAL,
     DEFAULT_TIMEOUT,
+    DRAWER_SENSE_DEVICE_CLASSES,
+    DRAWER_SENSE_MODES,
+    DRAWER_SENSE_OFF,
+    DRAWER_SENSE_OPTION_KEYS,
     IMPL_AUTO,
     IMPL_CHOICE_LABELS,
     RELIABILITY_PROFILE_AUTO,
@@ -62,6 +69,7 @@ from ..const import (
     RELIABILITY_PROFILE_CONSERVATIVE,
     RELIABILITY_PROFILE_FAST_LAN,
 )
+from ..drawer_sense import drawer_sense_supported
 from .calibration_steps import CalibrationFlowMixin
 from .network_helpers import validate_custom_line_width
 
@@ -108,8 +116,53 @@ class EscposOptionsFlowHandler(CalibrationFlowMixin, config_entries.OptionsFlowW
         super().__init__()
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Entry menu: regular settings or the calibration wizard."""
-        return self.async_show_menu(step_id="init", menu_options=["settings", "calibrate"])
+        """Entry menu: regular settings, the calibration wizard, drawer port."""
+        menu = ["settings", "calibrate"]
+        if drawer_sense_supported(self.config_entry):
+            menu.append("drawer_port")
+        return self.async_show_menu(step_id="init", menu_options=menu)
+
+    async def async_step_drawer_port(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Drawer-kick connector sense input (pin 3).
+
+        Saved by merging into the existing options: this page owns only
+        the drawer keys, and must not drop anything the settings page or
+        the calibration wizard stored.
+        """
+        opts = self.config_entry.options
+        if user_input is not None:
+            return self.async_create_entry(title="Options", data={**opts, **user_input})
+
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_DRAWER_SENSE, default=opts.get(CONF_DRAWER_SENSE, DRAWER_SENSE_OFF)
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=DRAWER_SENSE_MODES,
+                        translation_key=CONF_DRAWER_SENSE,
+                        mode=SelectSelectorMode.LIST,
+                    )
+                ),
+                vol.Required(
+                    CONF_DRAWER_SENSE_DEVICE_CLASS,
+                    default=opts.get(CONF_DRAWER_SENSE_DEVICE_CLASS, "none"),
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=DRAWER_SENSE_DEVICE_CLASSES,
+                        translation_key=CONF_DRAWER_SENSE_DEVICE_CLASS,
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    CONF_DRAWER_SENSE_INVERT,
+                    default=bool(opts.get(CONF_DRAWER_SENSE_INVERT, False)),
+                ): bool,
+            }
+        )
+        return self.async_show_form(step_id="drawer_port", data_schema=schema)
 
     async def async_step_settings(  # noqa: PLR0912, PLR0915
         self, user_input: dict[str, Any] | None = None
@@ -138,6 +191,12 @@ class EscposOptionsFlowHandler(CalibrationFlowMixin, config_entries.OptionsFlowW
             # which all build their data from _pending_data == this
             # user_input) by setting it here, first.
             user_input.setdefault(CONF_WIDTH_PIXELS, None)
+            # The settings page saves its own fields as the whole options
+            # dict; carry the drawer-port page's keys over so saving
+            # settings doesn't silently switch the sense input off.
+            for key in DRAWER_SENSE_OPTION_KEYS:
+                if key in self.config_entry.options:
+                    user_input.setdefault(key, self.config_entry.options[key])
 
             _LOGGER.debug(
                 "Options flow update for entry %s: %s",

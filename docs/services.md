@@ -266,6 +266,9 @@ The device page also has an **Open cash drawer** button (pin 2, 100 ms). It
 is disabled by default; enable it under the printer's entities if a drawer
 is connected.
 
+See [drawer-port.md](drawer-port.md) for wiring, safety, and the drawer
+port's sense input.
+
 **Other uses.** The connector pulls pin 2 or pin 5 to ground for the pulse
 length, with +24 V available on pin 4. A 24 V relay coil, door strike, or
 buzzer wired between pin 4 and pin 2 (or 5) is switched exactly like a

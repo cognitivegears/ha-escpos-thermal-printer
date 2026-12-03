@@ -14,7 +14,11 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
-from custom_components.escpos_printer.binary_sensor import EscposCoverOpenSensor, EscposOnlineSensor
+from custom_components.escpos_printer.binary_sensor import (
+    EscposCoverOpenSensor,
+    EscposDrawerSenseSensor,
+    EscposOnlineSensor,
+)
 from custom_components.escpos_printer.button import (
     EscposBeepButton,
     EscposCutButton,
@@ -40,6 +44,7 @@ class _FakeEntry:
         self.title = "Printer"
         self.data: dict[str, Any] = {}
         self.unique_id: str | None = None
+        self.options: dict[str, Any] = {}
 
 
 def _make_entities() -> dict[str, Any]:
@@ -49,6 +54,7 @@ def _make_entities() -> dict[str, Any]:
     return {
         "binary_sensor.online": EscposOnlineSensor(MagicMock(), _FakeEntry(), adapter),
         "binary_sensor.cover_open": EscposCoverOpenSensor(_FakeEntry()),
+        "binary_sensor.drawer_sense": EscposDrawerSenseSensor(_FakeEntry(), MagicMock()),
         "sensor.last_image_print": LastImagePrintSensor(_FakeEntry()),
         "sensor.last_print": LastPrintSensor(_FakeEntry()),
         "sensor.battery": BluetoothPrinterBatterySensor(_FakeEntry(), "AA:BB:CC:DD:EE:FF"),

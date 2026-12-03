@@ -85,6 +85,27 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
             )
         self._notify_status_change(ok)
 
+    def _direct_status_query(self, command: bytes, timeout: float) -> bytes:
+        """One real-time status query over a short-lived raw socket.
+
+        Used by the frequent drawer-sense poll instead of a full
+        python-escpos connection: no library setup per poll, and none of
+        python-escpos's root-logger INFO lines on every open/close (which
+        at a 5 s cadence would flood an INFO-level HA log). Connect is
+        capped like the reachability probe; the read at ``timeout``. A
+        silent printer reads as ``b""`` (unknown); connect failures raise.
+        """
+        with socket.create_connection(
+            (self._network_config.host, self._network_config.port),
+            timeout=min(self._network_config.timeout, 3.0),
+        ) as sock:
+            sock.settimeout(timeout)
+            sock.sendall(command)
+            try:
+                return sock.recv(16)
+            except TimeoutError:
+                return b""
+
     def get_connection_info(self) -> str:
         """Return a human-readable connection info string."""
         return f"{self._network_config.host}:{self._network_config.port}"

@@ -347,7 +347,8 @@
       "init": {
         "menu_options": {
           "settings": "Printer settings",
-          "calibrate": "Calibrate printer (prints test pages)"
+          "calibrate": "Calibrate printer (prints test pages)",
+          "drawer_port": "Drawer port (cash drawer / sense input)"
         }
       },
       "settings": {
@@ -462,6 +463,20 @@
         "data_description": {
           "custom_line_width": "Number of characters that fit on one line."
         }
+      },
+      "drawer_port": {
+        "title": "Drawer port",
+        "description": "The drawer-kick connector (the RJ11/RJ12 jack marked DK) has one input, pin 3. A switch between pin 3 and pin 6 (ground) can be read as a sensor: a cash drawer's own switch, or a door or window contact. Use only a dry contact (a plain switch or reed relay): pins 2, 4, and 5 carry 24 V, so never connect powered circuits.\n\nOpening the drawer is a separate action (escpos_printer.open_cash_drawer) and needs no setup here.",
+        "data": {
+          "drawer_sense": "Sense input",
+          "drawer_sense_device_class": "Show as",
+          "drawer_sense_invert": "Invert"
+        },
+        "data_description": {
+          "drawer_sense": "Off: no sensor. Automatic: use the best method known for this printer model. Poll: read the pin every 5 seconds.",
+          "drawer_sense_device_class": "How Home Assistant labels the sensor's states.",
+          "drawer_sense_invert": "By default the sensor is on (open) when the switch is open. Turn this on if your switch closes when the door opens."
+        }
       }
     }
   },
@@ -485,6 +500,9 @@
       },
       "cover_open": {
         "name": "Cover open"
+      },
+      "drawer_sense": {
+        "name": "Drawer port input"
       }
     },
     "sensor": {
@@ -700,6 +718,9 @@
     },
     "table_columns_exceed_width": {
       "message": "Column widths plus separators need {needed} characters, but only {available} are available (printer line width {line_width}). Reduce the column widths or total_width."
+    },
+    "drawer_sense_no_reply": {
+      "message": "The printer did not report the drawer port input."
     }
   },
   "services": {
@@ -1966,6 +1987,24 @@
         }
       },
       "name": "Print Text (UTF-8)"
+    }
+  },
+  "selector": {
+    "drawer_sense": {
+      "options": {
+        "off": "Off",
+        "auto": "Automatic",
+        "poll": "Poll"
+      }
+    },
+    "drawer_sense_device_class": {
+      "options": {
+        "none": "On / off",
+        "door": "Door",
+        "opening": "Opening",
+        "window": "Window",
+        "garage_door": "Garage door"
+      }
     }
   }
 }

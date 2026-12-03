@@ -80,7 +80,7 @@ results here, and enable the sense input for USB if polling works.
 ## Completion checklist
 
 - [x] Output: `open_cash_drawer` action, device action, button (PR 1)
-- [ ] Sense input, poll mode, network printers (PR 2)
+- [x] Sense input, poll mode, network printers (PR 2)
 - [ ] Push mode on network keepalive (PR 3)
 - [ ] **Rongta RP850 USB test** (probe script), then USB support for the sense
       input if it passes
@@ -134,6 +134,11 @@ Support **both** delivery methods, selectable per printer:
 - Duplicate blocks (Rongta sends each twice) must be de-duplicated.
 - A query with no reply (the wedged state) means "unknown", never a level.
 - Needs an invert option: an open switch reads HIGH.
+- (Implemented) Non-keepalive network polls use a raw one-shot socket query
+  instead of a python-escpos connection: python-escpos logs two INFO lines on
+  the root logger per open/close, which at a 5 s cadence would flood an
+  INFO-level HA log. Keepalive connections query over the open socket with
+  the read capped at 1.5 s, and drop the socket after a missing reply.
 
 ### Stability requirements (non-negotiable)
 

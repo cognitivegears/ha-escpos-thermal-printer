@@ -35,7 +35,8 @@ start printing in minutes.
 - Last-print timestamp sensor: automate on "no receipt printed today"
 - Image-print diagnostics sensor: success/failure counts and last-print details for tuning image options ([guide](docs/images.md#diagnostics-sensor))
 - Buzzer/beeper support
-- Cash drawer kick (pin 2 or 5, configurable pulse), also usable as a timed 24 V trigger for a relay or door strike ([details](docs/services.md#escpos_printeropen_cash_drawer))
+- Cash drawer kick (pin 2 or 5, configurable pulse), also usable as a timed 24 V trigger for a relay or door strike ([guide](docs/drawer-port.md))
+- Drawer port input sensor (network): read the drawer's open switch, or any door/window contact, as a binary sensor ([guide](docs/drawer-port.md))
 - UTF-8 text with automatic character conversion
 - 35+ printer profiles with automatic feature detection, plus 23 rebadged/clone models available directly as "(compatible)" dropdown entries
 - Guided calibration wizard: prints test pages to measure image implementation, paper width, columns, and codepage, then saves them for you ([guide](docs/calibration.md))
@@ -272,6 +273,7 @@ See [`blueprints/README.md`](blueprints/README.md) for import instructions, per-
 | [Services](docs/services.md) | Service parameter reference |
 | [Images](docs/images.md) | Image printing: sources, processing, reliability, recipes |
 | [Text effects](docs/text-effects.md) | Boxes, multi-column tables, and custom-font / rotated text |
+| [Drawer port](docs/drawer-port.md) | Cash drawer kick, wiring and safety, and the switch input sensor |
 | [Automations](docs/automations.md) | Automation examples |
 | [Notifications](docs/notifications.md) | Notify entity and `print_message` service |
 | [Multi-printer targeting](docs/multi-printer.md) | `target:` blocks, area / entity / device targeting |

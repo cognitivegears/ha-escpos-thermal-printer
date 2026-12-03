@@ -80,6 +80,36 @@ def _paper_status_from_reply(raw: bytes) -> int | None:
     return 2
 
 
+# Reply window for status queries polled every few seconds. Much shorter
+# than the connection timeout so a printer that ignores DLE EOT can't tie
+# up an executor thread (and the print lock) for seconds on every poll.
+DRAWER_SENSE_QUERY_TIMEOUT = 1.5
+
+
+def _bounded_query_status(printer: Any, command: bytes, timeout: float) -> bytes:
+    """``printer.query_status(command)`` with the socket read capped at ``timeout``.
+
+    python-escpos's Network keeps its socket on ``_device``; other
+    transports (or test doubles) without one fall through to the plain
+    call. A read timeout is reported as an empty reply (unknown), and the
+    socket's original timeout is always restored.
+    """
+    sock = getattr(printer, "_device", None)
+    settimeout = getattr(sock, "settimeout", None)
+    gettimeout = getattr(sock, "gettimeout", None)
+    if not callable(settimeout) or not callable(gettimeout):
+        return bytes(printer.query_status(command) or b"")
+    previous = gettimeout()
+    settimeout(timeout)
+    try:
+        return bytes(printer.query_status(command) or b"")
+    except TimeoutError:
+        return b""
+    finally:
+        with contextlib.suppress(Exception):
+            settimeout(previous)
+
+
 def profile_width_issue_id(entry_id: str | None) -> str:
     """Build the per-entry repair-issue id for the profile-width fallback.
 
@@ -144,6 +174,10 @@ class EscposPrinterAdapterBase(
         self._last_latency_ms: int | None = None
         self._last_paper_status: int | None = None
         self._last_cover_status: bool | None = None
+        # Drawer-kick pin 3 level from DLE EOT 1 (True = HIGH, i.e. open
+        # circuit; None = unknown). Polled on its own cadence by the
+        # drawer-sense coordinator, not by the 5-minute paper poll.
+        self._last_drawer_pin_high: bool | None = None
         # One DLE EOT connection serves both the paper and cover pollers: a
         # repeat call inside this window returns cached values instead of
         # opening a second connection. ponytail: fixed 60s window; make it
@@ -399,6 +433,74 @@ class EscposPrinterAdapterBase(
         await self.get_paper_status(hass)
         return self._last_cover_status
 
+    async def get_drawer_pin_high(self, hass: HomeAssistant) -> bool | None:
+        """Read drawer-kick pin 3 via DLE EOT 1 (bit 2). True = HIGH.
+
+        HIGH means the pin's pull-up wins: nothing connected, or the
+        switch between pin 3 and ground is open. Returns ``None`` when the
+        level is unknown (unreachable, no reply, or a non-conformant
+        byte); never guesses a level.
+
+        Bounded for frequent polling:
+
+        - Yields to prints: if a job holds the operation lock, returns the
+          last known value without touching the transport.
+        - The reply read is capped at ``DRAWER_SENSE_QUERY_TIMEOUT`` seconds
+          (a silent printer would otherwise block an executor thread for
+          the full connection timeout on every poll).
+        - A missing reply on a keepalive connection invalidates it, so a
+          late reply can't be misread by the next query.
+        """
+        async with self._status_poll_lock, self._probe_lock_or_skip() as acquired:
+            if not acquired:
+                _LOGGER.debug("Skipping drawer sense query; print in flight")
+                return self._last_drawer_pin_high
+            command = b"\x10\x04\x01"
+            direct = getattr(self, "_direct_status_query", None)
+            if not self._keepalive and callable(direct):
+                # Transport offers a lightweight one-shot query (network):
+                # no python-escpos connection per poll.
+                try:
+                    raw = await hass.async_add_executor_job(
+                        direct, command, DRAWER_SENSE_QUERY_TIMEOUT
+                    )
+                except Exception as err:
+                    _LOGGER.debug("Drawer sense query failed: %s", sanitize_log_message(str(err)))
+                    self._last_drawer_pin_high = None
+                    return None
+                await self._mark_success()
+                byte = _conformant_status_byte(raw)
+                self._last_drawer_pin_high = None if byte is None else bool(byte & 0x04)
+                return self._last_drawer_pin_high
+            printer: Any = None
+            owned = False
+            failed = True
+            try:
+                printer, owned = await self._acquire_printer_or_offline(hass)
+                await self._mark_success()
+                raw = await hass.async_add_executor_job(
+                    _bounded_query_status, printer, command, DRAWER_SENSE_QUERY_TIMEOUT
+                )
+                byte = _conformant_status_byte(raw)
+                if byte is None:
+                    _LOGGER.debug("Drawer sense reply rejected as non-conformant: %r", raw)
+                    self._last_drawer_pin_high = None
+                else:
+                    self._last_drawer_pin_high = bool(byte & 0x04)
+                    failed = False
+            except Exception as err:
+                _LOGGER.debug("Drawer sense query failed: %s", sanitize_log_message(str(err)))
+                self._last_drawer_pin_high = None
+            finally:
+                if printer is not None:
+                    # failed=True drops a keepalive socket that may still
+                    # receive a late reply; notify_status=False because a
+                    # silent status query doesn't mean the printer is down.
+                    await self._release_printer(
+                        hass, printer, owned=owned, failed=failed, notify_status=False
+                    )
+            return self._last_drawer_pin_high
+
     def add_status_listener(self, callback: Callable[[bool], None]) -> Callable[[], None]:
         """Add a status change listener and return an unsubscribe function."""
         self._status_listeners.append(callback)
@@ -423,6 +525,7 @@ class EscposPrinterAdapterBase(
             "last_latency_ms": self._last_latency_ms,
             "paper_status": self._last_paper_status,
             "cover_open": self._last_cover_status,
+            "drawer_pin3_high": self._last_drawer_pin_high,
             "last_error_reason": self._last_error_reason,
             "last_error_errno": self._last_error_errno,
             "default_chunk_delay_ms": self.default_chunk_delay_ms,
