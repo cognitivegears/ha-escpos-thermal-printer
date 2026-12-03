@@ -54,6 +54,11 @@ DEFAULT_HEALTH_INTERVAL = 60.0
 BACKOFF_INITIAL = 1.0
 BACKOFF_MAX = 60.0
 STABLE_SESSION = 30.0  # seconds up before a drop counts as a fresh failure
+# After an unanswered query, the next one waits this long first, so a late
+# reply arrives while nothing is pending and is dropped instead of being
+# handed to the wrong query.
+LATE_REPLY_GRACE = 2.0
+_HEALTH_RETRY = 1.0  # seconds before retrying a health probe skipped for a print
 
 
 @dataclass(frozen=True)
@@ -173,6 +178,8 @@ class AsbConnection:
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
         self._write_lock = asyncio.Lock()
+        self._query_lock = asyncio.Lock()
+        self._late_until = 0.0
         self._pending: deque[asyncio.Future[int]] = deque()
         self._parser = AsbStreamParser(self._dispatch_block, self._dispatch_reply)
         self._link_failed = asyncio.Event()
@@ -216,9 +223,10 @@ class AsbConnection:
                         _LOGGER.debug("ASB session with %s ended: %s", self._host, err)
                     except Exception:
                         _LOGGER.exception("Unexpected error in status push for %s", self._host)
-                    finally:
-                        await self._disconnect()
-                        self._on_connected(False)
+                    # Not in a finally: on cancellation (unload / shutdown) the
+                    # owner is tearing down and must not be called back.
+                    await self._disconnect()
+                    self._on_connected(False)
                     if loop.time() - started >= STABLE_SESSION:
                         backoff = self._backoff_initial
                 if reported_up and backoff >= self._backoff_max:
@@ -242,32 +250,43 @@ class AsbConnection:
                 self._fail_link()
                 raise ConnectionError(f"write failed: {err}") from err
 
-    async def query(self, command: bytes) -> int | None:
+    async def query(self, command: bytes, *, liveness: bool = False) -> int | None:
         """Send a real-time status query and return the reply byte.
 
         Returns None if the link is down or the printer doesn't answer in
-        time. A missing reply also drops the link: a late reply would
-        otherwise be handed to the next query.
+        time. Queries run one at a time; after an unanswered one, the next
+        waits out ``LATE_REPLY_GRACE`` so a late reply can't be misread.
+
+        Only a ``liveness`` query (the health check) treats silence as a
+        dead link: some printers simply ignore particular queries, and that
+        must not knock the push link over every time the paper is polled.
         """
-        async with self._write_lock:
-            writer = self._writer
-            if writer is None or len(self._pending) >= _MAX_PENDING_QUERIES:
-                return None
-            fut: asyncio.Future[int] = asyncio.get_running_loop().create_future()
-            self._pending.append(fut)
+        loop = asyncio.get_running_loop()
+        async with self._query_lock:
+            wait = self._late_until - loop.time()
+            if wait > 0:
+                await asyncio.sleep(min(wait, LATE_REPLY_GRACE))
+            async with self._write_lock:
+                writer = self._writer
+                if writer is None or len(self._pending) >= _MAX_PENDING_QUERIES:
+                    return None
+                fut: asyncio.Future[int] = loop.create_future()
+                self._pending.append(fut)
+                try:
+                    writer.write(command)
+                    await asyncio.wait_for(writer.drain(), self._write_timeout)
+                except OSError, TimeoutError:
+                    self._discard(fut)
+                    self._fail_link()
+                    return None
             try:
-                writer.write(command)
-                await asyncio.wait_for(writer.drain(), self._write_timeout)
-            except OSError, TimeoutError:
+                return await asyncio.wait_for(fut, self._query_timeout)
+            except TimeoutError:
                 self._discard(fut)
-                self._fail_link()
+                self._late_until = loop.time() + LATE_REPLY_GRACE
+                if liveness:
+                    self._fail_link()
                 return None
-        try:
-            return await asyncio.wait_for(fut, self._query_timeout)
-        except TimeoutError:
-            self._discard(fut)
-            self._fail_link()
-            return None
 
     # -- internals ----------------------------------------------------------
 
@@ -293,9 +312,6 @@ class AsbConnection:
         health_task = asyncio.ensure_future(self._health_loop())
         tasks = {read_task, fail_task, health_task}
         try:
-            # An immediate reading so the state isn't unknown until the
-            # first change (not every printer sends a block on GS a).
-            await self._health_probe()
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 if task is not fail_task and not task.cancelled():
@@ -315,14 +331,18 @@ class AsbConnection:
             self._parser.feed(data)
 
     async def _health_loop(self) -> None:
+        """Probe right away (not every printer sends a block on ``GS a``),
+        then every ``health_interval``. A probe skipped because a print owns
+        the line is retried after ``_HEALTH_RETRY`` seconds instead."""
         while True:
-            await asyncio.sleep(self._health_interval)
-            await self._health_probe()
+            performed = await self._health_probe()
+            await asyncio.sleep(self._health_interval if performed else _HEALTH_RETRY)
 
-    async def _health_probe(self) -> None:
+    async def _health_probe(self) -> bool:
+        """Run one liveness query; False if skipped because the line is busy."""
         if not self._can_probe():
-            return  # a print owns the line; try again next interval
-        reply = await self.query(DLE_EOT_PRINTER)
+            return False
+        reply = await self.query(DLE_EOT_PRINTER, liveness=True)
         if reply is not None:
             self._on_status(
                 AsbStatus(
@@ -333,6 +353,7 @@ class AsbConnection:
                     raw=bytes([reply]),
                 )
             )
+        return True
 
     def _dispatch_block(self, status: AsbStatus) -> None:
         self._on_status(status)
@@ -357,6 +378,7 @@ class AsbConnection:
         writer = self._writer
         self._reader = None
         self._writer = None
+        self._late_until = 0.0  # a new connection carries no late replies
         while self._pending:
             self._pending.popleft().cancel()
         if writer is None:

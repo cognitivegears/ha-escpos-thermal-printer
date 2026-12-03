@@ -47,7 +47,9 @@ switch, or a door / window reed contact.
 **Drawer port**:
 
 - **Sense input**: *Off* (default, no sensor), *Automatic* (best method
-  known for your printer model), or *Poll* (read the pin every 5 seconds).
+  known for your printer model, otherwise Poll), *Poll* (read the pin every
+  5 seconds), or *Push* (the printer reports each change instantly; see
+  below).
 - **Show as**: how Home Assistant labels the states (door, opening, window,
   garage door, or plain on/off).
 - **Invert**: flip on/off for switches wired the other way.
@@ -57,10 +59,29 @@ circuit between pin 3 and ground is **open**. With a normally-open reed
 switch that closes when a door shuts, that means "door open". Nothing
 connected also reads as on/open.
 
-The sensor reads the pin every 5 seconds, skipping any reading that would
-interrupt a print. It turns **unavailable** when the printer doesn't answer,
-and never guesses a state. For an immediate reading, call
-`homeassistant.update_entity` on it from an automation.
+In **Poll** mode the sensor reads the pin every 5 seconds, skipping any
+reading that would interrupt a print. It turns **unavailable** when the
+printer doesn't answer, and never guesses a state. For an immediate reading,
+call `homeassistant.update_entity` on it from an automation.
+
+### Push mode
+
+Some printers report status changes on their own (ESC/POS *Automatic Status
+Back*). In **Push** mode the integration keeps one connection to the printer
+open, the printer reports every pin change the moment it happens, and the
+sensor updates instantly with no polling.
+
+- Most network printers accept only one connection at a time, so in push
+  mode **prints use that same open connection** too. Keep alive is turned
+  off automatically (it would need a second connection).
+- The connection is checked every 60 seconds and reconnects on its own after
+  a printer restart or network drop, waiting longer between attempts the
+  longer the printer stays unreachable. While it is down the sensor is
+  unavailable and prints use a normal one-off connection, so printing never
+  depends on push.
+- Only some printers push pin changes. **Automatic** picks push only for
+  printers known to do it; on others push mode would only update on the
+  60-second check, so use Poll.
 
 ### Example: notify when the drawer is left open
 
@@ -80,8 +101,8 @@ actions:
 
 | Printer | Connection | Sense input | Notes |
 |---------|-----------|-------------|-------|
-| Epson TM-T20II | Network | Yes | Also reports changes instantly (used by a future update) |
-| Rongta RP850 | Network | Yes | |
+| Epson TM-T20II | Network | Yes (push) | Automatic picks push |
+| Rongta RP850 | Network | Yes (poll) | Pushes cover/paper changes, but not pin changes |
 | Others | Network | Usually | Any printer that answers the standard `DLE EOT 1` status query |
 | Any | USB | Not yet | Pending hardware testing |
 | Any | Bluetooth / serial | No | These connections can't read printer status |

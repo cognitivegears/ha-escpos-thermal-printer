@@ -473,7 +473,7 @@
           "drawer_sense_invert": "Invert"
         },
         "data_description": {
-          "drawer_sense": "Off: no sensor. Automatic: use the best method known for this printer model. Poll: read the pin every 5 seconds.",
+          "drawer_sense": "Off: no sensor. Automatic: the best method known for this printer model (poll if unknown). Poll: read the pin every 5 seconds. Push: the printer reports every change instantly over one connection that stays open (prints use it too); only some printers report pin changes this way.",
           "drawer_sense_device_class": "How Home Assistant labels the sensor's states.",
           "drawer_sense_invert": "By default the sensor is on (open) when the switch is open. Turn this on if your switch closes when the door opens."
         }
@@ -1994,7 +1994,8 @@
       "options": {
         "off": "Off",
         "auto": "Automatic",
-        "poll": "Poll"
+        "poll": "Poll",
+        "push": "Push"
       }
     },
     "drawer_sense_device_class": {

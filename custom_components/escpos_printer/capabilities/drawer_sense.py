@@ -34,16 +34,11 @@ def known_drawer_sense_method(profile_key: str | None) -> str | None:
 def resolve_drawer_sense_method(mode: str, profile_key: str | None) -> str:
     """Pick the delivery method for an enabled sense input.
 
-    ``mode`` is the user's choice (auto / poll). Push is not implemented
-    yet, so every path currently resolves to poll; the known-printer table
-    is consulted so "auto" picks push automatically once it exists.
+    An explicit poll / push choice wins. "auto" uses the known-printer
+    table and falls back to poll, which every tested printer supports
+    (push on a printer that doesn't push pin-3 changes would only ever
+    update on the 60 s health check).
     """
-    if mode == DRAWER_SENSE_PUSH:  # pragma: no cover - not offered yet
-        return DRAWER_SENSE_POLL
-    if mode == DRAWER_SENSE_POLL:
-        return DRAWER_SENSE_POLL
-    known = known_drawer_sense_method(profile_key)
-    if known == DRAWER_SENSE_PUSH:
-        # ponytail: push not implemented yet; poll works on every known printer.
-        return DRAWER_SENSE_POLL
-    return known or DRAWER_SENSE_POLL
+    if mode in (DRAWER_SENSE_POLL, DRAWER_SENSE_PUSH):
+        return mode
+    return known_drawer_sense_method(profile_key) or DRAWER_SENSE_POLL

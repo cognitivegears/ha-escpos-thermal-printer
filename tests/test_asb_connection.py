@@ -18,14 +18,15 @@ from custom_components.escpos_printer.printer.asb_connection import (
     AsbStreamParser,
     parse_asb_block,
 )
+from tests.asb_fake_printer import (
+    EPSON_PIN_HIGH,
+    EPSON_PIN_LOW,
+    RONGTA_COVER_OPEN,
+    FakePrinter,
+)
 
 # Real loopback sockets: the fake printer is an asyncio TCP server.
 pytestmark = pytest.mark.usefixtures("socket_enabled")
-
-# Captured from real hardware (geek-port findings doc).
-EPSON_PIN_HIGH = bytes.fromhex("14 00 00 0f")
-EPSON_PIN_LOW = bytes.fromhex("10 00 00 0f")
-RONGTA_COVER_OPEN = bytes.fromhex("34 00 0c 0f")
 
 
 # ---------------------------------------------------------------------------
@@ -94,66 +95,6 @@ def test_parser_buffer_stays_bounded() -> None:
 # ---------------------------------------------------------------------------
 # Fake printer
 # ---------------------------------------------------------------------------
-
-
-class FakePrinter:
-    """asyncio TCP server standing in for a network printer.
-
-    ``reply``: byte sent for each DLE EOT 1 query (None = stay silent).
-    ``close_on_connect``: accept then drop immediately (flapping printer).
-    """
-
-    def __init__(self, reply: int | None = 0x16, close_on_connect: bool = False) -> None:
-        self.reply = reply
-        self.close_on_connect = close_on_connect
-        self.connections = 0
-        self.received: list[bytes] = []
-        self.writers: list[asyncio.StreamWriter] = []
-        self.closed = asyncio.Event()
-        self._server: asyncio.base_events.Server | None = None
-        self.port = 0
-
-    async def start(self) -> FakePrinter:
-        self._server = await asyncio.start_server(self._handle, "127.0.0.1", 0)
-        self.port = self._server.sockets[0].getsockname()[1]
-        return self
-
-    async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        self.connections += 1
-        if self.close_on_connect:
-            writer.close()
-            return
-        self.writers.append(writer)
-        buf = bytearray()
-        try:
-            while data := await reader.read(256):
-                buf.extend(data)
-                self.received.append(data)
-                while (i := buf.find(DLE_EOT_PRINTER)) != -1:
-                    del buf[: i + len(DLE_EOT_PRINTER)]
-                    if self.reply is not None:
-                        writer.write(bytes([self.reply]))
-                        await writer.drain()
-        except ConnectionError:
-            pass
-        finally:
-            self.closed.set()
-            writer.close()
-
-    async def push(self, data: bytes) -> None:
-        writer = self.writers[-1]
-        writer.write(data)
-        await writer.drain()
-
-    def all_bytes(self) -> bytes:
-        return b"".join(self.received)
-
-    async def stop(self) -> None:
-        for writer in self.writers:
-            writer.close()
-        assert self._server is not None
-        self._server.close()
-        await self._server.wait_closed()
 
 
 @pytest.fixture
@@ -339,3 +280,32 @@ async def test_flapping_printer_does_not_reset_backoff() -> None:
         await fake.stop()
     # Accept-then-drop is not a stable session: the delay keeps growing.
     assert sleeps[:5] == [0.1, 0.2, 0.4, 0.8, 0.8]
+
+
+async def test_unanswered_query_keeps_link_and_drops_late_reply(printer: FakePrinter) -> None:
+    """A printer that ignores one query must not knock the push link over,
+    and its late reply must not be read as the next query's answer."""
+    h = Harness(printer.port).start()
+    try:
+        await h.wait_for(lambda: bool(h.statuses))
+        printer.reply = None
+        assert await h.conn.query(b"\x10\x04\x04") is None
+        assert h.conn.connected  # not a liveness query: link stays up
+        await printer.push(b"\x12")  # the late reply finally shows up
+        printer.reply = 0x16
+        assert await h.conn.query(DLE_EOT_PRINTER) == 0x16
+        assert printer.connections == 1
+    finally:
+        await h.stop()
+
+
+async def test_health_query_skipped_while_owner_busy(printer: FakePrinter) -> None:
+    """can_probe() False (a print owns the line): no DLE EOT is injected."""
+    h = Harness(printer.port, can_probe=lambda: False).start()
+    try:
+        await h.wait_for(lambda: h.conn.connected)
+        await asyncio.sleep(0.1)
+        assert DLE_EOT_PRINTER not in printer.all_bytes()
+        assert h.statuses == []
+    finally:
+        await h.stop()

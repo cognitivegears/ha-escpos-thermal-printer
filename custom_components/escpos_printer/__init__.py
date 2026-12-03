@@ -65,7 +65,11 @@ from .const import (
     RELIABILITY_PROFILE_AUTO,
     RELIABILITY_PROFILE_PRESETS,
 )
-from .drawer_sense import DrawerSenseCoordinator, async_setup_drawer_sense
+from .drawer_sense import (
+    DrawerSenseCoordinator,
+    async_setup_drawer_sense,
+    drawer_sense_uses_push,
+)
 from .printer import (
     BluetoothPrinterConfig,
     EscposPrinterAdapterBase,
@@ -318,7 +322,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: EscposConfigEntry) -> bo
     try:
         await adapter.start(
             hass,
-            keepalive=bool(entry.options.get(CONF_KEEPALIVE, False)),
+            # Push mode owns the (single) printer connection itself.
+            keepalive=bool(entry.options.get(CONF_KEEPALIVE, False))
+            and not drawer_sense_uses_push(entry),
             status_interval=int(entry.options.get(CONF_STATUS_INTERVAL, default_status_interval)),
         )
     except Exception as err:

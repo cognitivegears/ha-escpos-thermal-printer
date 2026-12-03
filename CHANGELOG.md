@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   guessed) when the printer doesn't answer. Choose how it is shown (door,
   opening, window, garage door, or on/off) and invert it if needed. USB
   support follows once it is hardware-tested. See `docs/drawer-port.md`.
+- **Push mode for the drawer port input.** Printers that report status on
+  their own (ESC/POS Automatic Status Back) update the sensor the instant
+  the switch changes, with no polling. "Automatic" picks it for printers
+  known to push pin changes (Epson TM-T20II); "Push" forces it. One
+  connection stays open and prints share it, since most network printers
+  allow only one; it is health-checked every 60 s and reconnects with a
+  growing delay, and prints fall back to a normal connection while it is
+  down.
 
 ## [1.3.0] - 2026-11-22
 

@@ -320,6 +320,10 @@ class EscposPrinterAdapterBase(
         finally:
             self._lock.release()
 
+    def _push_active(self) -> bool:
+        """Whether a push-mode connection currently carries all I/O."""
+        return False
+
     def get_status(self) -> bool | None:
         """Return the current printer status."""
         return self._status
@@ -457,7 +461,7 @@ class EscposPrinterAdapterBase(
                 return self._last_drawer_pin_high
             command = b"\x10\x04\x01"
             direct = getattr(self, "_direct_status_query", None)
-            if not self._keepalive and callable(direct):
+            if not self._keepalive and not self._push_active() and callable(direct):
                 # Transport offers a lightweight one-shot query (network):
                 # no python-escpos connection per poll.
                 try:

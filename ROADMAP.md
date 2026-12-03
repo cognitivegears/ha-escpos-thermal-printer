@@ -36,10 +36,13 @@ known-printer table choosing the method ([guide](docs/drawer-port.md)).
 Hardware-tested on an Epson TM-T20II and a Rongta RP850 over Ethernet (see
 `docs/superpowers/specs/2026-11-30-geek-port-findings.md`).
 
-**Next:** push mode (the Epson sends an ASB block on every pin 3 change) on
-network keepalive connections; the Rongta RP850 **USB test**, required
-before this item is done, then USB support; and a way for users to report
-support for other models.
+**Shipped: push mode (network).** Printers that push ASB on a pin 3 change
+(Epson TM-T20II) update instantly over one shared connection that prints
+also use; "Automatic" selects it from the known-printer table.
+
+**Next:** the Rongta RP850 **USB test**, required before this item is done,
+then USB support; a hardware check of push mode in Home Assistant; and a
+way for users to report support for other models.
 
 **Later (follow-up to push mode):** push-mode printers already receive cover
 and paper status in every ASB block, so the existing cover-open and paper

@@ -11,6 +11,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from ..security import sanitize_log_message
+from .asb_connection import DEFAULT_QUERY_TIMEOUT, DEFAULT_WRITE_TIMEOUT, AsbConnection
+from .asb_printer import make_asb_printer
 from .base_adapter import EscposPrinterAdapterBase, _get_network_printer
 from .config import NetworkPrinterConfig
 
@@ -23,6 +25,9 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
     def __init__(self, config: NetworkPrinterConfig) -> None:
         super().__init__(config)
         self._network_config = config
+        # Push mode: a shared connection carrying status and print data.
+        self._asb: AsbConnection | None = None
+        self._asb_printer: Any = None
 
     @property
     def config(self) -> NetworkPrinterConfig:
@@ -38,6 +43,36 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
             timeout=self._network_config.timeout,
             profile=self._profile_for_constructor(),
         )
+
+    def attach_asb(self, connection: AsbConnection, hass: HomeAssistant) -> None:
+        """Route prints and queries through a push-mode connection."""
+        self._asb = connection
+        self._asb_printer = make_asb_printer(
+            connection,
+            hass.loop,
+            profile=self._profile_for_constructor(),
+            write_timeout=DEFAULT_WRITE_TIMEOUT,
+            query_timeout=DEFAULT_QUERY_TIMEOUT,
+        )
+
+    def detach_asb(self) -> None:
+        self._asb = None
+        self._asb_printer = None
+
+    def _push_active(self) -> bool:
+        return self._asb is not None and self._asb.connected
+
+    async def _acquire_printer(self, hass: HomeAssistant) -> tuple[Any, bool]:
+        """Use the push connection while it is up.
+
+        The printer serves one connection at a time, so opening another
+        would block behind it. While the push link is down (reconnect
+        backoff), the port is free and the normal per-operation
+        connection is used, so printing never depends on push health.
+        """
+        if self._push_active():
+            return self._asb_printer, False
+        return await super()._acquire_printer(hass)
 
     async def _status_check(self, hass: HomeAssistant) -> None:
         """Non-invasive TCP reachability check for network printers.
@@ -62,6 +97,14 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
             except OSError as e:
                 latency_ms = int((time.perf_counter() - start) * 1000)
                 return False, str(e), latency_ms
+
+        if self._push_active():
+            # A probe connection would queue behind the push connection on
+            # a single-connection printer; the live link is proof enough.
+            self._last_check = dt_util.utcnow()
+            self._last_ok = self._last_check
+            self._notify_status_change(True)
+            return
 
         async with self._probe_lock_or_skip() as acquired:
             if not acquired:

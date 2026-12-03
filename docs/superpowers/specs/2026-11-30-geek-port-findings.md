@@ -81,7 +81,7 @@ results here, and enable the sense input for USB if polling works.
 
 - [x] Output: `open_cash_drawer` action, device action, button (PR 1)
 - [x] Sense input, poll mode, network printers (PR 2)
-- [ ] Push mode on network keepalive (PR 3)
+- [x] Push mode on a shared network connection (PR 3)
 - [ ] **Rongta RP850 USB test** (probe script), then USB support for the sense
       input if it passes
 - [ ] Hardware check in Home Assistant on both test printers (pulse with the

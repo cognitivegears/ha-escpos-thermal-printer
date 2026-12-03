@@ -247,10 +247,19 @@ def test_known_printers() -> None:
     assert known_drawer_sense_method(None) is None
 
 
-@pytest.mark.parametrize("profile", ["TM-T20II", "RP820", "TM-T88V", None])
-def test_every_mode_resolves_to_poll_until_push_exists(profile: str | None) -> None:
-    assert resolve_drawer_sense_method("auto", profile) == "poll"
-    assert resolve_drawer_sense_method("poll", profile) == "poll"
+@pytest.mark.parametrize(
+    ("mode", "profile", "method"),
+    [
+        ("auto", "TM-T20II", "push"),  # pushes pin-3 changes (measured)
+        ("auto", "RP820", "poll"),  # answers polls, never pushes pin 3
+        ("auto", "TM-T88V", "poll"),  # unknown: poll works everywhere
+        ("auto", None, "poll"),
+        ("poll", "TM-T20II", "poll"),  # explicit choice wins
+        ("push", "RP820", "push"),
+    ],
+)
+def test_resolve_method(mode: str, profile: str | None, method: str) -> None:
+    assert resolve_drawer_sense_method(mode, profile) == method
 
 
 # ---------------------------------------------------------------------------
