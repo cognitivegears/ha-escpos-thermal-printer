@@ -51,7 +51,7 @@ dev = [
     "pytest==9.0.3",
     "pytest-homeassistant-custom-component==0.13.375",
     "mypy==2.4.1",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "pre-commit==4.7.0",
     "bandit==1.9.4",
     "bandit-sarif-formatter==1.1.1",
