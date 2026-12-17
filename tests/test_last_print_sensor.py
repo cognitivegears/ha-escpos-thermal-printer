@@ -149,3 +149,24 @@ async def test_batch_connection_stamps_last_print():
         await page.print_text(text="hello")
         assert adapter._last_print is None  # not stamped per-print inside the batch
     assert adapter._last_print is not None
+
+
+async def test_last_print_push_stops_when_sensor_is_removed(monkeypatch):
+    """Only completed jobs should update the live entity, even across reloads."""
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+    entry = _FakeEntry()
+    entry.runtime_data = MagicMock(adapter=adapter)
+    sensor = LastPrintSensor(entry)  # type: ignore[arg-type]
+    write = MagicMock()
+    cleanup = MagicMock()
+    monkeypatch.setattr(sensor, "async_write_ha_state", write)
+    monkeypatch.setattr(sensor, "async_on_remove", cleanup)
+    await sensor.async_added_to_hass()
+    await adapter._mark_success()
+    write.assert_not_called()
+    await adapter._mark_success(print_op=True)
+    write.assert_called_once_with()
+    assert sensor.native_value == adapter._last_print
+    cleanup.call_args.args[0]()
+    await adapter._mark_success(print_op=True)
+    write.assert_called_once_with()
