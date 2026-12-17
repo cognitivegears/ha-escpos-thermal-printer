@@ -110,8 +110,13 @@ class BlePrinterMismatchError(Exception):
 
 def _uart(
     client: BleakClientWithServiceCache,
+    profile: BlePrinterProfile | None = None,
 ) -> tuple[BleakGATTCharacteristic, BleakGATTCharacteristic]:
-    for write_uuid, notify_uuid in _UARTS:
+    preferred = profile.preferred_write_uuid if profile else None
+
+    # The D11s accepts data on FF02 but can lose rows and the final acknowledgement.
+    # Previous default: for write_uuid, notify_uuid in _UARTS:
+    for write_uuid, notify_uuid in sorted(_UARTS, key=lambda pair: pair[0] != preferred):
         for service in client.services:
             write = service.get_characteristic(normalize_uuid_str(write_uuid))
             notify = service.get_characteristic(normalize_uuid_str(notify_uuid))
@@ -121,6 +126,7 @@ def _uart(
                 and {"write", "write-without-response"}.intersection(write.properties)
                 and {"notify", "indicate"}.intersection(notify.properties)
             ):
+                _LOGGER.debug("BLE printer UART: write=%s notify=%s", write_uuid, notify_uuid)
                 return write, notify
     raise BlePrinterMismatchError
 
@@ -292,7 +298,7 @@ def bluetooth_api(hass: HomeAssistant) -> ModuleType | None:
 
 @asynccontextmanager
 async def open_ble_printer(
-    hass: HomeAssistant, mac: str, timeout: float
+    hass: HomeAssistant, mac: str, timeout: float, profile: BlePrinterProfile | None = None
 ) -> AsyncIterator[BlePrinterLink]:
     """Connect through Home Assistant's active adapter or Bluetooth proxy."""
     bluetooth = bluetooth_api(hass)
@@ -308,7 +314,7 @@ async def open_ble_printer(
             BleakClientWithServiceCache, device, "BLE printer", max_attempts=2
         )
     try:
-        write, notify = _uart(client)
+        write, notify = _uart(client, profile)
         link = BlePrinterLink(client, write, printer_name or "")
         async with asyncio.timeout(_REPLY_TIMEOUT):
             await client.start_notify(notify, link.received)
