@@ -140,6 +140,7 @@ class EscposPrinterAdapterBase(
         # probes, so it means "last successful contact", not "last print"
         # (ROADMAP item 5).
         self._last_print: Any = None
+        self._print_listeners: list[Callable[[], None]] = []
         self._last_error: Any = None
         self._last_latency_ms: int | None = None
         self._last_paper_status: int | None = None
@@ -409,6 +410,15 @@ class EscposPrinterAdapterBase(
 
         return _remove
 
+    def add_print_listener(self, callback: Callable[[], None]) -> Callable[[], None]:
+        """Subscribe to completed prints and return an unsubscribe function."""
+        self._print_listeners.append(callback)
+
+        def remove() -> None:
+            self._print_listeners.remove(callback)
+
+        return remove
+
     def get_diagnostics(self) -> dict[str, Any]:
         """Return diagnostic information about the adapter."""
 
@@ -602,6 +612,14 @@ class EscposPrinterAdapterBase(
             return self._config.profile
         return None
 
+    def get_profile_label_height(self) -> int | None:
+        """Return the length in dots of one label on a label printer, else ``None``.
+
+        Continuous-paper printers have no fixed length. Design tools use this
+        together with :meth:`get_profile_pixel_width` to size their canvas.
+        """
+        return None
+
     def get_profile_pixel_width(self, hass: HomeAssistant | None = None) -> int | None:
         """Return the printer profile's max pixel width (cached).
 
@@ -761,6 +779,9 @@ class EscposPrinterAdapterBase(
         self._last_error_errno = None
         if print_op:
             self._last_print = now
+            for listener in list(self._print_listeners):
+                with contextlib.suppress(Exception):
+                    listener()
         self._notify_status_change(True)
 
     @contextlib.asynccontextmanager
@@ -929,6 +950,7 @@ class _BatchPage:
         auto_resize: bool = False,
         feed: int | None = 0,
         ignore_profile_width: bool = False,
+        align: str | None = None,
     ) -> None:
         """Print an image on the held connection (mirrors ``adapter.print_image``).
 
@@ -949,6 +971,7 @@ class _BatchPage:
             width=width,
             dither=dither,
             auto_resize=auto_resize,
+            align=align,
         )
         if ignore_profile_width:
             with profile_width_bypass(self._printer):
@@ -960,3 +983,7 @@ class _BatchPage:
     async def feed(self, lines: int) -> None:
         """Feed blank lines on the held connection."""
         await self._adapter._apply_cut_and_feed(self._hass, self._printer, "none", lines)
+
+    async def cut_and_feed(self, cut: str | None, feed: int | None) -> None:
+        """Feed, then cut, on the held connection — the usual end of a receipt."""
+        await self._adapter._apply_cut_and_feed(self._hass, self._printer, cut, feed)
