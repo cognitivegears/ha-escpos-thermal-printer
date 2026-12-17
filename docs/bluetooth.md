@@ -22,10 +22,14 @@ across by 240 dots along the feed for 30 mm labels. For text that should
 run along the long side of the label, use `print_text_image` with
 `rotation: 90`. A standalone feed advances by one label.
 The D11s (item 5836) can advertise as both `FICHERO_5836` and
-`FICHERO_5836_BLE`. Select the BLE address. Of the four UART services
-in the captured GATT layout, this profile uses `FF00` with writes to
-`FF02` and notifications on `FF01`. The layout is covered by a regression
-test. A physical label print still needs confirmation.
+`FICHERO_5836_BLE`. Select the BLE address.
+
+The D11s profile prefers service `18F0` (write `2AF1`, notify `2AF0`) for
+setup and printing. On item 5836, `FF00` accepted data but sometimes lost
+rows or failed to acknowledge the end of a job. If the preferred pair
+is missing or unusable, discovery falls back to the other complete pairs.
+A timeout does not retry the print. Check the label before resending.
+The change still needs confirmation on hardware.
 
 [Action product page](https://www.action.com/de-de/p/3212141/fichero-etikettendrucker/)
 · [D11s protocol reference](https://github.com/0xMH/fichero-printer/blob/main/docs/PROTOCOL.md)

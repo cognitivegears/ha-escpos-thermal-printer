@@ -242,7 +242,7 @@ class BleFlowMixin:
         if bluetooth.async_ble_device_from_address(self.hass, mac, connectable=True) is None:
             return "ble_not_found"
         try:
-            async with open_ble_printer(self.hass, mac, timeout) as link:
+            async with open_ble_printer(self.hass, mac, timeout, profile) as link:
                 model = await link.read_model()
                 name = link.advertised_name
         except BlePrinterMismatchError:

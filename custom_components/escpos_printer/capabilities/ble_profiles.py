@@ -58,6 +58,7 @@ class BlePrinterProfile:
     label_rows: int = 0
     advertisement_prefixes: tuple[str, ...] = ()
     model_names: tuple[str, ...] = ()
+    preferred_write_uuid: str | None = None
 
     def matches_advertisement(self, name: str) -> bool:
         """Return whether the advertised name suggests this profile."""
@@ -87,5 +88,6 @@ def get_ble_profiles() -> dict[str, BlePrinterProfile]:
             label_rows=data.get("label_rows", 0),
             advertisement_prefixes=tuple(data.get("advertisement_prefixes", ())),
             model_names=tuple(data.get("model_names", ())),
+            preferred_write_uuid=data.get("preferred_write_uuid"),
         )
     return profiles
