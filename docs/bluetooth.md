@@ -8,6 +8,7 @@
 3. Add **ESC/POS Thermal Printer** and choose **Bluetooth Low Energy (BLE)**.
 4. Select your printer profile and the device from the list. Choose **Refresh
    list** if it has just been switched on, or enter its Bluetooth address.
+   If the list only shows known printers, choose **Show all devices** to see other nearby devices.
 5. Submit the form. Home Assistant checks the printer's model over GATT.
    Open the device page and press **Sample test print**.
 
@@ -15,11 +16,17 @@
 
 Choose **Fichero Label Printer (D11s)** for Action article 3212141. The
 profile uses the AiYin print commands and advances to the next label
-after each job. The integration profile is awaiting a hardware test.
+after each job.
 Use gap labels and fit the content within 96 dots
 across by 240 dots along the feed for 30 mm labels. For text that should
 run along the long side of the label, use `print_text_image` with
 `rotation: 90`. A standalone feed advances by one label.
+The D11s (item 5836) can advertise as both `FICHERO_5836` and
+`FICHERO_5836_BLE`. Select the BLE address. Of the four UART services
+in the captured GATT layout, this profile uses `FF00` with writes to
+`FF02` and notifications on `FF01`. The layout is covered by a regression
+test. A physical label print still needs confirmation.
+
 [Action product page](https://www.action.com/de-de/p/3212141/fichero-etikettendrucker/)
 · [D11s protocol reference](https://github.com/0xMH/fichero-printer/blob/main/docs/PROTOCOL.md)
 
@@ -37,6 +44,9 @@ name begins with `CRAFTS&CO|4777` or `CRAFTS&CO_4777`. The profile uses
 the firmware-specific commands for a 384-dot continuous-paper raster.
 Test printing with the compressed raster format and standalone paper
 feed were confirmed on a `CRAFTS&CO|4777` device with firmware V3.20.
+A garbled name is recovered from raw advertising data when available.
+If the printer has no name, verify its address before selecting the 4777
+profile manually. It defaults to the legacy compressed format.
 If you previously added the device with the generic LuckPrinter profile,
 open the integration entry's menu, choose **Reconfigure**, and select
 the 4777 profile. The address and existing entities carry over.

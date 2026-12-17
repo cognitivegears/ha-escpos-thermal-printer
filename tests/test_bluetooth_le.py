@@ -540,3 +540,128 @@ async def test_ble_status_probe_is_bounded_even_with_a_long_timeout(hass):  # ty
     with patch.object(ble_adapter, "open_ble_printer", opened):
         await adapter._status_check(hass)
     assert opened.call_args.args[2] == ble_adapter._STATUS_PROBE_TIMEOUT
+
+
+def _raw_advertisement(name: bytes) -> bytes:
+    flags = b"\x02\x01\x06"
+    return flags + bytes([len(name) + 1, 0x09]) + name
+
+
+def test_a_name_with_invalid_bytes_is_recovered_from_the_raw_advertisement():
+    """The 4777 appends bytes that are not text; the stack then reports the address."""
+    from custom_components.escpos_printer.capabilities.ble_profiles import craftsco_4777_variant
+    from custom_components.escpos_printer.printer.ble_transport import advertised_name
+
+    address = "5E:55:09:00:22:A0"
+    info = SimpleNamespace(
+        name=address,
+        address=address,
+        raw=_raw_advertisement(b"CRAFTS&CO|4777_BLE\xff\xfe\x80\x81"),
+    )
+    name = advertised_name(info)
+    assert name == "CRAFTS&CO|4777_BLE"
+    assert craftsco_4777_variant(name, "") == "compressed"
+
+
+def test_a_readable_name_is_left_alone():
+    from custom_components.escpos_printer.printer.ble_transport import advertised_name
+
+    info = SimpleNamespace(name="Printer", address="AA:BB:CC:DD:EE:FF", raw=b"")
+    assert advertised_name(info) == "Printer"
+    assert advertised_name(SimpleNamespace(name="", address="AA"), "Fallback") == "Fallback"
+
+
+def test_an_address_stays_when_no_raw_data_exists():
+    from custom_components.escpos_printer.printer.ble_transport import advertised_name
+
+    info = SimpleNamespace(name="AA:BB:CC:DD:EE:FF", address="AA:BB:CC:DD:EE:FF", raw=None)
+    assert advertised_name(info) == "AA:BB:CC:DD:EE:FF"
+
+
+def test_junk_after_the_name_is_cut_off():
+    from custom_components.escpos_printer.printer.ble_transport import advertised_name
+
+    address = "5E:55:09:00:22:A0"
+    decoded = SimpleNamespace(name="CRAFTS&CO|4777_BLE���\x81", address=address)
+    assert advertised_name(decoded) == "CRAFTS&CO|4777_BLE"
+    raw = SimpleNamespace(
+        name=address, address=address, raw=_raw_advertisement(b"CRAFTS&CO|4777_BLE\xef\xbf\xbd\xff")
+    )
+    assert advertised_name(raw) == "CRAFTS&CO|4777_BLE"
+
+
+@pytest.mark.parametrize("name", ["", " ", "5E:55:09:00:CF:8E", "5e:55:09:00:cf:8e"])
+def test_a_4777_without_a_usable_name_gets_the_common_firmware_variant(name):
+    from custom_components.escpos_printer.capabilities.ble_profiles import craftsco_4777_variant
+
+    assert craftsco_4777_variant(name, "") == "compressed"
+
+
+def test_other_names_are_not_taken_for_a_4777():
+    from custom_components.escpos_printer.capabilities.ble_profiles import craftsco_4777_variant
+
+    assert craftsco_4777_variant("Some Other Printer", "") is None
+    assert craftsco_4777_variant("CRAFTS&CO_4777", "") == "aiyin"
+
+
+def _info(name, address, services=()):
+    return SimpleNamespace(name=name, address=address, service_uuids=list(services), raw=None)
+
+
+def _choices(infos, show_all=False):
+    from custom_components.escpos_printer._config_flow.ble_steps import BleFlowMixin
+    from custom_components.escpos_printer.capabilities.ble_profiles import get_ble_profiles
+
+    api = SimpleNamespace(async_discovered_service_info=lambda hass, connectable: infos)
+    flow = SimpleNamespace(hass=None, _ble_show_all=show_all)
+    with patch.object(ble_steps, "bluetooth_api", return_value=api):
+        return [
+            (choice["value"], choice["label"])
+            for choice in BleFlowMixin._ble_choices(flow, get_ble_profiles())
+        ]
+
+
+def test_the_nameless_sighting_of_a_printer_takes_over_its_name():
+    """5E:... connects over BLE but has no name; 55:... carries it. Show one entry."""
+    infos = [
+        _info("CRAFTS&CO|4777", "55:55:09:00:CF:8E"),
+        _info("5E:55:09:00:CF:8E", "5E:55:09:00:CF:8E"),
+    ]
+    values = dict(_choices(infos))
+    assert values["5E:55:09:00:CF:8E"] == "CRAFTS&CO|4777 (5E:55:09:00:CF:8E)"
+    assert "55:55:09:00:CF:8E" not in values
+
+
+def test_unrelated_devices_are_hidden_until_requested():
+    printer = _info("FICHERO_5836_BLE", "C9:48:8A:61:41:B3")
+    other = _info("Soundbar", "00:21:7E:57:A7:77")
+    by_service = _info("Mystery", "AA:AA:AA:AA:AA:01", ["0000ff00-0000-1000-8000-00805f9b34fb"])
+    shown = _choices([printer, other, by_service])
+    assert [value for value, _ in shown] == [
+        "C9:48:8A:61:41:B3",
+        "AA:AA:AA:AA:AA:01",
+        "__show_all__",
+        "__refresh__",
+    ]
+    everything = [value for value, _ in _choices([printer, other, by_service], show_all=True)]
+    assert "00:21:7E:57:A7:77" in everything
+    assert "__show_all__" not in everything
+
+
+def test_all_devices_show_when_none_looks_like_a_printer():
+    values = [value for value, _ in _choices([_info("Soundbar", "00:21:7E:57:A7:77")])]
+    assert values == ["00:21:7E:57:A7:77", "__refresh__"]
+
+
+def test_adapters_report_the_label_geometry_for_design_tools():
+    from custom_components.escpos_printer.printer import ble_adapter
+    from custom_components.escpos_printer.printer.config import BluetoothPrinterConfig
+
+    def adapter(profile):
+        config = BluetoothPrinterConfig(mac="AA:BB:CC:DD:EE:FF", ble_profile=profile)
+        return ble_adapter.BlePrinterAdapter(config, profile)
+
+    label = adapter(BlePrinterProfile(name="D11s", width=96, dialect="aiyin", label_rows=240))
+    roll = adapter(BlePrinterProfile(name="Roll", width=384, dialect="lujiang"))
+    assert (label.get_profile_pixel_width(), label.get_profile_label_height()) == (96, 240)
+    assert (roll.get_profile_pixel_width(), roll.get_profile_label_height()) == (384, None)
