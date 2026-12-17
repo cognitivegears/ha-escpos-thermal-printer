@@ -612,6 +612,14 @@ class EscposPrinterAdapterBase(
             return self._config.profile
         return None
 
+    def get_profile_label_height(self) -> int | None:
+        """Return the length in dots of one label on a label printer, else ``None``.
+
+        Continuous-paper printers have no fixed length. Design tools use this
+        together with :meth:`get_profile_pixel_width` to size their canvas.
+        """
+        return None
+
     def get_profile_pixel_width(self, hass: HomeAssistant | None = None) -> int | None:
         """Return the printer profile's max pixel width (cached).
 
@@ -942,6 +950,7 @@ class _BatchPage:
         auto_resize: bool = False,
         feed: int | None = 0,
         ignore_profile_width: bool = False,
+        align: str | None = None,
     ) -> None:
         """Print an image on the held connection (mirrors ``adapter.print_image``).
 
@@ -962,6 +971,7 @@ class _BatchPage:
             width=width,
             dither=dither,
             auto_resize=auto_resize,
+            align=align,
         )
         if ignore_profile_width:
             with profile_width_bypass(self._printer):
