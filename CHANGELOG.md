@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Print emoji with a bundled monochrome font
-- Print emoji with a bundled monochrome font
 - **Configurable max image height.** A new per-printer option, **Max image
   height**, replaces the fixed 8192-row cap on processed images (range
   1024–65536, default 8192, so nothing changes unless you set it). The
