@@ -179,6 +179,11 @@ class EscposPrinterAdapterBase(
         """Whether image URLs may resolve to private/LAN/loopback addresses."""
         return self._config.allow_local_image_urls
 
+    @property
+    def max_image_height(self) -> int:
+        """Longest single image print, in rows, after rotate/resize."""
+        return self._config.max_image_height
+
     @abstractmethod
     def _connect(self) -> Any:
         """Create and return a printer connection."""

@@ -224,6 +224,7 @@ def render_text_image(
     line_spacing: float = 1.1,
     rotation: int = 0,
     align: str = "left",
+    max_feed_px: int = MAX_RENDER_HEIGHT_PX,
 ) -> PILImage:
     """Render ``text`` to a grayscale PIL image with the requested font.
 
@@ -232,8 +233,13 @@ def render_text_image(
     text wraps to fit. For 90/270 the canvas is rotated before printing,
     so the canvas's *height* becomes the printed width (capped at
     ``max_width_px``) and its width runs along the paper feed — wrapping
-    uses ``MAX_RENDER_HEIGHT_PX`` so a long line flows down the receipt
+    uses ``max_feed_px`` so a long line flows down the receipt
     instead of breaking at the paper width.
+
+    ``max_feed_px`` caps the extent along the paper feed. It is clamped to
+    ``MAX_RENDER_HEIGHT_PX``; callers pass
+    ``security.render_height_cap(adapter.max_image_height)`` so the canvas
+    never exceeds the printer's processed-height cap.
 
     Rotation is applied last with ``expand=True`` so the rotated canvas
     resizes to its new bounding box. The returned image is mode ``"L"``
@@ -255,6 +261,9 @@ def render_text_image(
         raise ValueError(f"align must be left/center/right, got {align!r}")
     if line_spacing < 0.5:
         raise ValueError(f"line_spacing must be >= 0.5, got {line_spacing}")
+    if max_feed_px < 1:
+        raise ValueError(f"max_feed_px must be >= 1, got {max_feed_px}")
+    max_feed_px = min(max_feed_px, MAX_RENDER_HEIGHT_PX)
 
     resolved = _resolve_font(font_name=font_name, font_path=font_path)
     try:
@@ -275,8 +284,8 @@ def render_text_image(
 
     rotated = rotation in (90, 270)
     # For 90/270 the canvas's width axis runs along the paper feed (long
-    # axis), so wrap to MAX_RENDER_HEIGHT_PX rather than paper width.
-    wrap_width_px = MAX_RENDER_HEIGHT_PX if rotated else max_width_px
+    # axis), so wrap to the feed-axis cap rather than paper width.
+    wrap_width_px = max_feed_px if rotated else max_width_px
     lines = _wrap_to_pixels(text, font, wrap_width_px)
     # Use the font ascent/descent so empty paragraphs still occupy a line.
     if hasattr(font, "getmetrics"):
@@ -292,7 +301,7 @@ def render_text_image(
         # Canvas tightly wraps the longest line; after 90/270° rotation
         # the canvas height (= total_h) becomes the printed width and must
         # fit the paper. The canvas width (= longest line) becomes the
-        # length along the feed and is bounded by MAX_RENDER_HEIGHT_PX.
+        # length along the feed and is bounded by max_feed_px.
         canvas_w = max(
             (_measure(font, line)[0] for line in lines),
             default=0,
@@ -302,10 +311,10 @@ def render_text_image(
         canvas_w = max_width_px
 
     feed_axis_extent = canvas_w if rotated else total_h
-    if feed_axis_extent > MAX_RENDER_HEIGHT_PX:
+    if feed_axis_extent > max_feed_px:
         raise ValueError(
             f"rendered text extent {feed_axis_extent}px along paper feed "
-            f"exceeds maximum {MAX_RENDER_HEIGHT_PX}px (reduce text length "
+            f"exceeds maximum {max_feed_px}px (reduce text length "
             f"or font_size)"
         )
     if rotated and total_h > max_width_px:
