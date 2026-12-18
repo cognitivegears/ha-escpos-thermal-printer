@@ -27,6 +27,9 @@ CONF_WIDTH_PIXELS = "width_pixels"  # per-entry image width override (overrides 
 # Off by default so an upgrade never silently turns the integration into an
 # SSRF proxy; cloud-metadata / link-local ranges stay blocked even when on.
 CONF_ALLOW_LOCAL_IMAGE_URLS = "allow_local_image_urls"
+# Per-printer cap on processed image height (rows); bounds and default
+# live in ``security.py`` with the other ``MAX_*`` limits.
+CONF_MAX_IMAGE_HEIGHT = "max_image_height"
 
 # Best-effort GS I identification captured during config flow (network
 # printers only). Absent when the printer didn't answer.

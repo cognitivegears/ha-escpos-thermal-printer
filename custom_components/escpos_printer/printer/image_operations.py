@@ -2,7 +2,7 @@
 
 Split from ``print_operations`` so the text/QR fast path stays small
 and the image pipeline can grow features (cancellation cleanup, lazy
-slicing, ``MAX_SLICES`` guardrails) without bloating the text mixin.
+slicing, slice-count guardrails) without bloating the text mixin.
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ from ..const import (
 )
 from ..image_sources import classify_source, resolve_image_bytes
 from ..security import (
-    MAX_SLICES,
+    DEFAULT_MAX_PROCESSED_HEIGHT,
+    max_slices_for_height,
     sanitize_log_message,
     validate_dither_mode,
     validate_impl_mode,
@@ -133,6 +134,19 @@ async def prepare_image_for_print(
 
     stats = getattr(host, "_image_stats", None)
 
+    # Per-printer height cap (options flow ``max_image_height``); the
+    # slice cap scales with it so a raised height isn't cut short at
+    # ``MAX_SLICES x fragment_height`` rows.
+    # Only trust a real int: duck-typed hosts (and test doubles) may not
+    # carry the attribute.
+    host_max_height = getattr(host, "max_image_height", None)
+    max_height = (
+        host_max_height
+        if isinstance(host_max_height, int) and not isinstance(host_max_height, bool)
+        else DEFAULT_MAX_PROCESSED_HEIGHT
+    )
+    max_slices = max_slices_for_height(max_height)
+
     process_opts = ImageProcessOptions(
         width=width,
         profile_width=host.get_profile_pixel_width(hass),
@@ -143,6 +157,7 @@ async def prepare_image_for_print(
         invert=invert,
         mirror=mirror,
         auto_resize=auto_resize,
+        max_height=max_height,
     )
     allow_local = bool(getattr(host, "allow_local_image_urls", False))
     try:
@@ -162,10 +177,10 @@ async def prepare_image_for_print(
         del raw
 
         slice_count = (img_obj.height + fragment_height - 1) // fragment_height
-        if slice_count > MAX_SLICES:
+        if slice_count > max_slices:
             raise HomeAssistantError(
                 f"Refusing to print: image would require {slice_count} chunks "
-                f"(max {MAX_SLICES}); reduce image_width, lower the source "
+                f"(max {max_slices}); reduce image_width, lower the source "
                 f"resolution, or raise fragment_height"
             )
         if stats is not None:

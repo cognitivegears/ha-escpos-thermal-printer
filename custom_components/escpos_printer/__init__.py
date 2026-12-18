@@ -32,6 +32,7 @@ from .const import (
     CONF_IN_EP,
     CONF_KEEPALIVE,
     CONF_LINE_WIDTH,
+    CONF_MAX_IMAGE_HEIGHT,
     CONF_OUT_EP,
     CONF_PRODUCT_ID,
     CONF_PROFILE,
@@ -74,7 +75,7 @@ from .printer import (
     create_printer_adapter,
     profile_width_issue_id,
 )
-from .security import sanitize_log_message
+from .security import DEFAULT_MAX_PROCESSED_HEIGHT, sanitize_log_message
 from .services import async_setup_services, async_unload_services
 
 _LOGGER = logging.getLogger(__name__)
@@ -123,6 +124,7 @@ def _shared_print_config(entry: EscposConfigEntry) -> dict[str, Any]:
         "allow_local_image_urls": bool(
             opt.get(CONF_ALLOW_LOCAL_IMAGE_URLS, DEFAULT_ALLOW_LOCAL_IMAGE_URLS)
         ),
+        "max_image_height": int(opt.get(CONF_MAX_IMAGE_HEIGHT, DEFAULT_MAX_PROCESSED_HEIGHT)),
     }
 
 

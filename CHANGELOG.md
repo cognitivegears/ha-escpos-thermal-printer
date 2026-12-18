@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Configurable max image height.** A new per-printer option, **Max image
+  height**, replaces the fixed 8192-row cap on processed images (range
+  512–65536, default 8192, so nothing changes unless you set it). The
+  per-print slice cap scales with it, and `print_text_image` never renders
+  a canvas taller than the printer's cap. The "image too tall" error now
+  points at the option.
+
 ## [1.3.0] - 2026-11-22
 
 ### Breaking changes

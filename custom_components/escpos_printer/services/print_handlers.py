@@ -76,6 +76,8 @@ from ..const import (
 from ..image_sources import extract_image_kwargs
 from ..printer.image_processor import FALLBACK_PROFILE_WIDTH
 from ..security import (
+    MAX_RENDER_HEIGHT_PX,
+    render_height_cap,
     sanitise_kv_items,
     validate_font_path_with_fonts_dir,
     validate_rows,
@@ -694,6 +696,7 @@ def _render_text_image_to_png_bytes(
     line_spacing: float,
     rotation: int,
     align: str,
+    max_feed_px: int = MAX_RENDER_HEIGHT_PX,
 ) -> bytes:
     """Render text + save to PNG bytes. Blocking — call on the executor.
 
@@ -710,6 +713,7 @@ def _render_text_image_to_png_bytes(
         line_spacing=line_spacing,
         rotation=rotation,
         align=align,
+        max_feed_px=max_feed_px,
     )
     bio = BytesIO()
     img.save(bio, format="PNG")
@@ -746,6 +750,13 @@ async def _prepare_text_image_kwargs(
     align = call.data.get(ATTR_ALIGN) or defaults.get("align") or "left"
     profile_width = adapter.get_profile_pixel_width(call.hass)
     max_width_px = int(profile_width or FALLBACK_PROFILE_WIDTH)
+    # Keep the canvas within this printer's processed-height cap (B-L5).
+    host_max_height = getattr(adapter, "max_image_height", None)
+    max_feed_px = (
+        render_height_cap(host_max_height)
+        if isinstance(host_max_height, int) and not isinstance(host_max_height, bool)
+        else MAX_RENDER_HEIGHT_PX
+    )
 
     png_bytes = await call.hass.async_add_executor_job(
         partial(
@@ -758,6 +769,7 @@ async def _prepare_text_image_kwargs(
             line_spacing=line_spacing,
             rotation=rotation,
             align=align,
+            max_feed_px=max_feed_px,
         )
     )
     data_uri = "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
