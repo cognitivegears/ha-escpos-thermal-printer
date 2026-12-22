@@ -475,7 +475,7 @@ async def test_harness_passes_safe_namespace_pattern(hass: Any) -> None:  # type
     ("show", "expected"),
     [
         (False, [["Milk"], ["Eggs"]]),
-        (True, [["Milk"], ["  - 2 litres"], ["  - a/b"], ["Eggs"]]),
+        (True, [["Milk"], ["  - 2 litres"], ["  - a/b"], ["  - " + "x" * 996], ["Eggs"]]),
     ],
 )
 async def test_shopping_list_descriptions(hass: Any, show: bool, expected: list[list[str]]) -> None:
@@ -483,7 +483,7 @@ async def test_shopping_list_descriptions(hass: Any, show: bool, expected: list[
     rel_path = "blueprints/script/escpos_printer/shopping_list.yaml"
     inputs = {**BLUEPRINT_CASES[rel_path]["inputs"], "show_descriptions": show}
     items = [
-        {"summary": "Milk", "description": "2 litres\r\n\na|b"},
+        {"summary": "Milk", "description": "2 litres\r\n\na|b\n" + "x" * 1100},
         {"summary": "Eggs", "description": None},
     ]
     context: dict[str, Any] = {"todo_response": {"todo.test": {"items": items}}}
