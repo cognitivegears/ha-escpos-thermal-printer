@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Configurable max image height.** A new per-printer option, **Max image
+  height**, replaces the fixed 8192-row cap on processed images (range
+  1024–65536, default 8192, so nothing changes unless you set it). The
+  per-print slice cap scales with it, and `print_text_image` never renders
+  a canvas taller than the printer's cap. Images are still shrunk to fit when
+  `auto_resize` is on, so turn it off to print a long receipt at full size.
 - New `escpos_printer.reset` service and matching **Reset printer** device
   action: re-initialises the printer (ESC @, python-escpos `hw("INIT")`),
   clearing its input buffer and resetting text modes, line spacing, and
