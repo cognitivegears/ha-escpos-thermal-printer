@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- NetumScan NS-8360L and Posiflex PP-6900 are now recognized in the printer
+  model dropdown, aliased to the TM-T20II and TM-T88V profiles, from users'
+  calibration reports (#174, #208). CP1252 didn't print correctly on the
+  PP-6900; use CP858 there.
+
 ## [1.3.0] - 2026-11-22
 
 ### Breaking changes

@@ -87,6 +87,11 @@ ALIAS_MODELS: dict[str, str] = {
     # and all four codepages (CP858/CP1252/CP850/CP437) matched TM-T88V's
     # indices, raster and column impls clean. Keyed to this one verified SKU.
     "POSX EVO Green": "TM-T88V",
+    # Posiflex PP-6900: calibration report (issue #208): 512 px / Font A 42
+    # columns, all impls clean, CP858/CP850/CP437 matched TM-T88V's indices,
+    # and the self-test page lists CP852 at Epson's 18. CP1252 did NOT match
+    # at 16; the generic profile sends the same index, so this is no worse.
+    "Posiflex PP-6900": "TM-T88V",
     # Epson TM-T70/TM-T70II ANK (alphanumeric) models: upstream
     # escpos-printer-db profiles for both match TM-T88V's class exactly
     # (512px/180dpi, Font A/B 42/56 columns, codepage indices agree at
@@ -210,6 +215,11 @@ ALIAS_MODELS: dict[str, str] = {
     # 12-dot Font A (max 48) -- a ruler miscount; TM-T20II's default 48 is
     # correct.
     "SAM4S Callisto-102D": "TM-T20II",
+    # NetumScan NS-8360L: hardware-verified via the HA calibration wizard
+    # (issue #174): 576 px / Font A 48 columns, and all four codepages
+    # (CP858/CP1252/CP850/CP437) matched TM-T20II's indices, raster and
+    # column impls clean. Not the NT-806 firmware (see above).
+    "NetumScan NS-8360L": "TM-T20II",
     # Sunmi: V1 same 58mm class as bundled Sunmi-V2; T2 built-in is
     # 80mm/576dots/203dpi per Sunmi docs.
     "Sunmi V1": "Sunmi-V2",
