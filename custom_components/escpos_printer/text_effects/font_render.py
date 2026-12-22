@@ -105,6 +105,7 @@ class _FontStack:
         self._text_font = text_font
         self._emoji_font = emoji_font
         self._prefer_text_font = prefer_text_font
+        self._has_glyph: dict[str, bool] = {}
 
     def _runs(self, text: str) -> list[tuple[str, Any]]:
         runs: list[tuple[str, Any]] = []
@@ -116,9 +117,17 @@ class _FontStack:
             else:
                 for cluster in split_clusters(run.text):
                     form = render_form(cluster)
-                    has_it = all(_has_glyph(self._text_font, char) for char in form)
+                    has_it = all(self._text_font_has(char) for char in form)
                     runs.append((form, self._text_font if has_it else self._emoji_font))
         return runs
+
+    def _text_font_has(self, char: str) -> bool:
+        # A lone keycap mark gets a dotted circle, so it never looks missing.
+        if char == "\u20e3":
+            return False
+        if char not in self._has_glyph:
+            self._has_glyph[char] = _has_glyph(self._text_font, char)
+        return self._has_glyph[char]
 
     def getlength(self, text: str) -> float:
         return float(sum(font.getlength(run) for run, font in self._runs(text)))
