@@ -133,7 +133,8 @@ async def async_get_actions(hass: HomeAssistant, device_id: str) -> list[dict[st
         },
     ]
     if _is_ble_printer(hass, device):
-        return [action for action in actions if action[CONF_TYPE] not in (ACTION_CUT, ACTION_BEEP)]
+        unsupported = (ACTION_CUT, ACTION_BEEP, ACTION_RESET)
+        return [action for action in actions if action[CONF_TYPE] not in unsupported]
     return actions
 
 

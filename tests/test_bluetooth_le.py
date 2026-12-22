@@ -16,7 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from PIL import Image
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer import _bluetooth_config
 from custom_components.escpos_printer._config_flow import ble_steps
@@ -106,7 +106,7 @@ async def test_ble_config_flow_and_print_service(hass):  # type: ignore[no-untyp
         assert _MAC not in str(diag)
         (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
         actions = await async_get_actions(hass, device.id)
-        assert {"beep", "cut"}.isdisjoint(action["type"] for action in actions)
+        assert {"beep", "cut", "reset"}.isdisjoint(action["type"] for action in actions)
         caps = await async_get_action_capabilities(
             hass, next(action for action in actions if action["type"] == "print_text")
         )
@@ -304,6 +304,13 @@ async def test_ble_batch_rasterizes_qr_barcode_and_styled_text(hass):  # type: i
         assert link.print_job.await_args.args[3] == 2
         await adapter.print_qr(hass, data="https://example.com", align="center")
         assert any(link.print_job.await_args.args[1][8:])
+        image_qr = link.print_job.await_args.args[1]
+        await adapter.print_qr(hass, data="https://example.com", align="center", native=True)
+        assert link.print_job.await_args.args[1] == image_qr
+        await adapter.print_text(hass, text="Test")
+        plain_text = link.print_job.await_args.args[1]
+        await adapter.print_text(hass, text="Test", line_height=60)
+        assert link.print_job.await_args.args[1] == plain_text
         await adapter.print_barcode(hass, code="123456", bc="CODE128", width=2)
         assert any(link.print_job.await_args.args[1][8:])
         await adapter.feed(hass, lines=2)
@@ -313,6 +320,8 @@ async def test_ble_batch_rasterizes_qr_barcode_and_styled_text(hass):  # type: i
         await adapter.beep(hass)
     with pytest.raises(HomeAssistantError, match="ble_unsupported"):
         await adapter.cut(hass, mode="full")
+    with pytest.raises(HomeAssistantError, match="ble_unsupported"):
+        await adapter.reset(hass)
 
 
 async def test_ble_gatt_rejects_wrong_service_and_bad_status(hass):  # type: ignore[no-untyped-def]

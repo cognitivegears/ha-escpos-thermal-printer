@@ -44,6 +44,8 @@ The **LuckPrinter (384 dots, continuous paper)** profile is for continuous-paper
 devices using the Lujiang command set. BLE print jobs use raster graphics for
 text, images, QR codes, and software barcodes. Image size must fit the printhead.
 BLE printing does not require a system PIN or pairing in the phone's settings.
+Cut, beep and reset are not available. `line_height` is ignored, and QR codes
+always print as images, even with `native: true`.
 
 ### Crafts&Co Fichero Mini Pocket Printer (4777)
 

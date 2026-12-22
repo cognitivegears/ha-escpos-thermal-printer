@@ -209,7 +209,7 @@ async def _qr_under_lock(
         return out
 
     def _do_print(printer_obj: Any) -> None:
-        payload = _build_native() if native else None
+        payload = _build_native() if native and getattr(printer_obj, "native_qr", True) else None
         if payload is not None:
             # The image path starts with a newline inside qr(); do the same so
             # alignment and the QR command don't arrive mid-line.
