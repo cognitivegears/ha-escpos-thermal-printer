@@ -67,7 +67,7 @@ dev = [
     # main to enforce >=90% on changed lines, on top of the global
     # `fail_under=80`). Catches regressions in large PRs where the
     # global average masks new untested code.
-    "diff-cover==11.0.5",
+    "diff-cover==12.0.0",
 ]
 security = [
   "bandit==1.9.4",
