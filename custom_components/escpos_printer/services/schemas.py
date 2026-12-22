@@ -12,7 +12,6 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import Any
 
-from homeassistant.components.notify import ATTR_MESSAGE, ATTR_TITLE
 from homeassistant.helpers import config_validation as cv
 import probatio as vol
 
@@ -832,8 +831,8 @@ RESET_SCHEMA = _with_target_validation({**_TARGET_FIELDS})
 # `cv.make_entity_service_schema` by the notify platform itself, so we
 # only export the inner dict here.
 PRINT_MESSAGE_FIELDS: dict[Any, Any] = {
-    vol.Required(ATTR_MESSAGE): vol.All(cv.string, vol.Length(max=MAX_TEXT_LENGTH)),
-    vol.Optional(ATTR_TITLE): vol.All(cv.string, vol.Length(max=MAX_TEXT_LENGTH)),
+    vol.Required("message"): vol.All(cv.string, vol.Length(max=MAX_TEXT_LENGTH)),
+    vol.Optional("title"): vol.All(cv.string, vol.Length(max=MAX_TEXT_LENGTH)),
     vol.Optional("align"): _ALIGN,
     vol.Optional("bold"): cv.boolean,
     vol.Optional("underline"): _UNDERLINE,

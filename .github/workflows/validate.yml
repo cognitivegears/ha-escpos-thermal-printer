@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # CI-M1: test against the PHCC-pinned HA AND HA `master` so we
+        # CI-M1: test against the pytest-homeassistant-pinned HA AND HA `master` so we
         # get a 1-week heads-up before a HA release breaks us. `master`
         # runs are non-blocking (continue-on-error) since HA's main
         # branch is allowed to break without affecting PR mergeability.
@@ -48,7 +48,7 @@ jobs:
         if: matrix.ha-version == 'master'
         run: |
           # Upgrade both HA core *and* the test harness in lockstep —
-          # pytest-homeassistant-custom-component is tightly coupled to
+          # pytest-homeassistant is tightly coupled to
           # a specific HA core version (its fixtures load
           # device_registry / set DEFAULT_TIME_ZONE the way that release
           # expects). Upgrading only HA leaves the pinned plugin
@@ -56,13 +56,11 @@ jobs:
           # as `KeyError: 'device_registry'` and timezone-fixture
           # teardown failures rather than as real HA-master breakages.
           #
-          # Order matters: the harness pins an exact released HA
-          # (homeassistant==X), so installing it *after* HA dev silently
-          # downgrades HA back to that release and the canary never tests
-          # dev at all. Install the harness first, then HA dev on top, and
-          # fail loudly if HA isn't a dev build.
-          pip install --upgrade git+https://github.com/MatthewFlamm/pytest-homeassistant-custom-component.git@master
-          pip install --upgrade git+https://github.com/home-assistant/core.git@dev
+          # The harness lives in the HA core repo, so install both from the
+          # same branch, and fail loudly if HA isn't a dev build.
+          pip install --upgrade \
+            "homeassistant @ git+https://github.com/home-assistant/core.git@dev" \
+            "pytest-homeassistant[bluetooth] @ git+https://github.com/home-assistant/core.git@dev#subdirectory=packages/pytest-homeassistant"
           python -c "from homeassistant.const import __version__ as v; print('HA', v); assert 'dev' in v, v"
 
       - name: Check dependency sync (manifest vs pyproject)

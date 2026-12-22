@@ -281,4 +281,4 @@ pre-commit run --all-files
 
 - [Home Assistant Developer Docs](https://developers.home-assistant.io/)
 - [python-escpos Documentation](https://python-escpos.readthedocs.io/)
-- [pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component)
+- [pytest-homeassistant](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant)

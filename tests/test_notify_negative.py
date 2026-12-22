@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 from homeassistant.components.notify import DOMAIN as NOTIFY_DOMAIN
 from homeassistant.helpers import entity_registry as er
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer.const import DOMAIN
 

@@ -316,7 +316,7 @@ def test_options_flow_uses_reload_base():
 async def test_setup_entry_raises_config_entry_not_ready(hass):  # type: ignore[no-untyped-def]
     from homeassistant.const import CONF_HOST, CONF_PORT
     from homeassistant.exceptions import ConfigEntryNotReady
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.escpos_printer import async_setup_entry
     from custom_components.escpos_printer.const import CONF_KEEPALIVE, DOMAIN

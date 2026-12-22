@@ -11,6 +11,12 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir: str) -> str:
+    """Use a temporary config directory instead of tests/testing_config."""
+    return hass_tmp_config_dir
+
+
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: Any) -> None:
     return
@@ -376,7 +382,7 @@ def avoid_safe_shutdown_thread(monkeypatch: Any, request: Any) -> None:
 @pytest.fixture
 async def network_entry(hass: Any) -> Any:
     """Set up a Network printer config entry. Replaces per-test `_setup_entry`."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.escpos_printer.const import (
         CONF_HOST,

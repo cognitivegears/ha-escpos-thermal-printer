@@ -48,7 +48,7 @@ docker compose down  # to stop
 
 ### Testing (`tests/`)
 
-- Unit tests use `pytest-homeassistant-custom-component` with async mode auto-enabled.
+- Unit tests use `pytest-homeassistant` (published by Home Assistant, one release per HA version) with async mode auto-enabled.
 - Integration tests in `tests/integration_tests/` include a virtual printer emulator, mock data generators, and scenario tests.
 - Tests marked `@pytest.mark.integration` require HA runtime and are excluded by default.
 - `ESC_POS_DISABLE_PLATFORMS=1` is honored by `async_setup_entry`, but an autouse fixture in `tests/conftest.py` pins it to `0` for non-integration tests, so unit tests always run with full platform forwarding.
@@ -60,7 +60,7 @@ docker compose down  # to stop
 - Dependabot auto-updates pyproject.toml (see `.github/dependabot.yml`); a post-upgrade task syncs manifest.json.
 - Pre-commit hooks block commits if files drift.
 - **Always use pinned versions** (`==`) for all dependencies, not ranges (`>=`). This ensures reproducible builds and better security.
-- **`pytest`, `mypy`, `dbus-fast`, `Pillow`, `respx`, and `serialx` are constrained by HA core or the test harness** — before bumping any of them, upgrading `pytest-homeassistant-custom-component`, or triaging Dependabot security alerts, load the `dependency-pins` skill (`.claude/skills/dependency-pins/SKILL.md`) for the per-package rules.
+- **`pytest`, `mypy`, `dbus-fast`, `Pillow`, `respx`, and `serialx` are constrained by HA core or the test harness** — before bumping any of them, upgrading `pytest-homeassistant`, or triaging Dependabot security alerts, load the `dependency-pins` skill (`.claude/skills/dependency-pins/SKILL.md`) for the per-package rules.
 
 ## Key Patterns
 
