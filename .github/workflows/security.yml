@@ -135,7 +135,7 @@ jobs:
 
       - name: Upload Opengrep SARIF to Security tab
         if: always()
-        uses: github/codeql-action/upload-sarif@v4.39.4
+        uses: github/codeql-action/upload-sarif@v4.39.7
         with:
           sarif_file: opengrep.sarif
           category: opengrep
@@ -203,13 +203,17 @@ jobs:
             --ignore-vuln CVE-2026-112900
             --ignore-vuln CVE-2026-128066
             --ignore-vuln CVE-2026-128067
+            # Pillow ImageMath integer division crash. Not fixed in any release
+            # yet (13.0.0 is affected too); nothing here or in python-escpos,
+            # qrcode or python-barcode uses ImageMath. Remove once fixed.
+            --ignore-vuln CVE-2026-137940
           )
           pip-audit "${PIP_AUDIT_ARGS[@]}" --format json --output pip-audit-report.json || true
           pip-audit "${PIP_AUDIT_ARGS[@]}"
 
       - name: Upload Bandit SARIF to Security tab
         if: always()
-        uses: github/codeql-action/upload-sarif@v4.39.4
+        uses: github/codeql-action/upload-sarif@v4.39.7
         with:
           sarif_file: bandit.sarif
 
