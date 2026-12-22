@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The notify entity accepts the extra keyword arguments that upcoming Home
+  Assistant releases add to `async_send_message`.
+- `qrcode` bumped from 8.2 to 8.3.1 and `wcwidth` from 0.9.5 to 0.9.6.
+- Dev/CI: mypy 2.5.0, ruff 0.17.8, diff-cover 11.0.5, and CodeQL action
+  4.39.7.
+
 ## [1.3.0] - 2026-11-22
 
 ### Breaking changes
