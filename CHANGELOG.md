@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Print emoji with a bundled monochrome font
+- Emoji now print. Until now they came out as `?`. This applies to
+  `print_text_utf8`, to `print_message` with `utf8: true` and no image, and to
+  `print_text_image`. Lines with emoji are printed as small images using a
+  bundled monochrome font. For the first two, this is on by default
+  (`emoji: auto`); set `emoji: off` to keep the old `?` behavior, or
+  `emoji: strip` to remove emoji. See [docs/emoji.md](docs/emoji.md).
 - **Configurable max image height.** A new per-printer option, **Max image
   height**, replaces the fixed 8192-row cap on processed images (range
   1024–65536, default 8192, so nothing changes unless you set it). The

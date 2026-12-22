@@ -118,7 +118,11 @@ class EscposNotifyEntity(NotifyEntity):
             # Emoji can't be transcoded; image-only messages and messages with
             # an attached image keep the old behavior (emoji print as "?").
             if kwargs.get("image") is None:
-                text, emoji_parts = plan_parts(text, kwargs.get(ATTR_EMOJI) or EMOJI_MODE_AUTO)
+                text, emoji_parts = plan_parts(
+                    text,
+                    kwargs.get(ATTR_EMOJI) or EMOJI_MODE_AUTO,
+                    no_images=adapter.profile_no_image_support,
+                )
             if emoji_parts is None:
                 text = await self._hass.async_add_executor_job(
                     transcode_to_codepage, text, codepage

@@ -17,7 +17,7 @@ data:
   cut: partial
 ```
 
-Alignment, font (A or B) and the size multipliers (`width` / `height`) apply to emoji lines as well. Bold, underline and invert do not, because the line is a picture.
+Alignment, font (A or B) and the size multipliers (`width` / `height`) apply to emoji lines as well. Bold, underline and invert do not, because the line is a picture. Tabs in emoji lines become spaces (tab stops every 8 characters).
 
 ## The `emoji` option
 
@@ -29,9 +29,11 @@ Alignment, font (A or B) and the size multipliers (`width` / `height`) apply to 
 | `strip` | Emoji are removed, together with the space they leave behind. |
 | `off` | Emoji print as `?`, like in earlier versions. |
 
+If the printer profile reports no image support, `auto` behaves like `off`.
+
 The notify entity's `print_message` action takes the same `emoji` option. It applies whenever `utf8: true` is set and no image is attached.
 
-Emoji lines are rendered before anything is sent to the printer. A long run of emoji lines is split into several images, so it prints at any size; if a line can't be rendered at all, the call fails with nothing printed.
+The whole text is checked (including the 10,000 character limit) and emoji lines are rendered before anything is sent to the printer. A long run of emoji lines is split into several images, so it prints at any size; if a line can't be rendered at all, the call fails with nothing printed.
 
 ## Which emoji work
 
@@ -49,7 +51,7 @@ The font is monochrome, so colors are gone: the printer only prints black anyway
 
 ## `print_text_image`
 
-The [`print_text_image`](text-effects.md) service draws emoji the same way. Pick any font for the text; emoji fall back to the bundled one automatically.
+The [`print_text_image`](text-effects.md) service draws emoji the same way. Pick any font for the text. With your own `font_path` font, its emoji glyphs are used, and the bundled font only fills in the ones it lacks. With the built-in fonts, emoji always come from the bundled font.
 
 ## Credits
 

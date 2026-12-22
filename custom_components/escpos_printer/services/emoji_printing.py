@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 from ..const import EMOJI_MODE_AUTO, EMOJI_MODE_OFF, EMOJI_MODE_STRIP
 from ..printer.image_processor import FALLBACK_PROFILE_WIDTH
 from ..printer.mapping_utils import map_multiplier
+from ..security import MAX_RENDER_PIXELS, validate_text_input
 from ..text_effects import render_text_image
 from ..text_utils import contains_emoji, strip_emoji, transcode_to_codepage
 
@@ -64,31 +65,44 @@ def split_into_parts(text: str) -> list[TextPart]:
     return parts
 
 
-def plan_parts(text: str, mode: str) -> tuple[str, list[TextPart] | None]:
+def plan_parts(
+    text: str, mode: str, *, no_images: bool = False
+) -> tuple[str, list[TextPart] | None]:
     """Decide how to print ``text`` under the given emoji ``mode``.
 
     Returns ``(text, parts)``. ``parts`` is ``None`` when the ordinary
     single-call text path is enough (no emoji, or ``off``); ``text`` is the
-    possibly emoji-stripped text for that path.
+    possibly emoji-stripped text for that path. A printer without image
+    support (``no_images``) treats ``auto`` as ``off``.
+
+    Before splitting, the whole text is validated (length, control
+    characters), so the parts can't add up to more than the limit.
     """
     if mode == EMOJI_MODE_OFF:
         return text, None
     if mode == EMOJI_MODE_STRIP:
         return strip_emoji(text), None
-    if mode == EMOJI_MODE_AUTO and contains_emoji(text):
+    if mode == EMOJI_MODE_AUTO and not no_images and contains_emoji(text):
+        text = validate_text_input(text)
         return text, split_into_parts(text)
     return text, None
 
 
 def _render_emoji_png(
-    text: str, *, font_size: int, max_width_px: int, align: str, font_name: str
+    text: str,
+    *,
+    font_size: int,
+    max_width_px: int,
+    align: str,
+    font_name: str,
+    x_scale: float = 1.0,
 ) -> bytes:
     """Render one emoji part to PNG bytes. Blocking — call on the executor."""
     image = render_text_image(
         text,
         font_name=font_name,
         font_size=font_size,
-        max_width_px=max_width_px,
+        max_width_px=max(1, int(max_width_px / x_scale)),
         align=align,
     )
     from PIL import ImageOps  # noqa: PLC0415
@@ -96,9 +110,18 @@ def _render_emoji_png(
     # Alignment is applied by the printer over its real paper width: the canvas
     # is only as wide as the profile claims, which is a guess on the default
     # profile. Keep the lines aligned among themselves, then drop the empty sides.
+    # Left-aligned keeps its left side: that is the text's indent.
     box = ImageOps.invert(image).getbbox()
     if box is not None:
-        image = image.crop((box[0], 0, box[2], image.height))
+        image = image.crop((0 if align == "left" else box[0], 0, box[2], image.height))
+    if x_scale != 1.0:
+        width = max(1, round(image.width * x_scale))
+        if width * image.height > MAX_RENDER_PIXELS:
+            raise ValueError(
+                f"rendered text canvas {width}x{image.height} exceeds maximum "
+                f"{MAX_RENDER_PIXELS} pixels"
+            )
+        image = image.resize((width, image.height))
     buffer = BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
@@ -127,16 +150,28 @@ def _render_emoji_part(text: str, **render_kwargs: Any) -> list[bytes]:
 
 def _render_emoji_parts(parts: list[TextPart], **render_kwargs: Any) -> list[list[bytes]]:
     """Render every emoji part of ``parts`` (empty list for text parts)."""
-    return [_render_emoji_part(part.text, **render_kwargs) if part.emoji else [] for part in parts]
+    # Tabs would draw as boxes in the image.
+    return [
+        _render_emoji_part(part.text.expandtabs(8), **render_kwargs) if part.emoji else []
+        for part in parts
+    ]
 
 
-def _emoji_font_size(text_kwargs: dict[str, Any]) -> int:
-    """Pixel size matching the requested native font and size multiplier."""
+def _emoji_font_size(text_kwargs: dict[str, Any]) -> tuple[int, float]:
+    """Pixel size and horizontal stretch matching the native font and size.
+
+    The size follows the height multiplier; the stretch then makes the width
+    follow its own multiplier.
+    """
     base = _FONT_SIZE_B if text_kwargs.get("font") == "b" else _FONT_SIZE_A
-    multiplier = max(
-        map_multiplier(text_kwargs.get("width")), map_multiplier(text_kwargs.get("height"))
-    )
-    return min(base * multiplier, _MAX_FONT_SIZE)
+    height = map_multiplier(text_kwargs.get("height"))
+    size = min(base * height, _MAX_FONT_SIZE)
+    return size, map_multiplier(text_kwargs.get("width")) / height
+
+
+def _native_text(text: str, codepage: str) -> str:
+    """Transcode and validate one native part. Blocking, so call on the executor."""
+    return validate_text_input(transcode_to_codepage(text, codepage))
 
 
 async def print_parts(
@@ -156,19 +191,25 @@ async def print_parts(
     alignment, the font (A/B) and the size multiplier; bold, underline and
     invert don't apply to the rendered bitmaps.
 
-    Every emoji part is rendered before the connection opens, so text that
-    can't be rendered fails the call with nothing on paper instead of
-    stopping halfway through the receipt and marking the printer offline.
+    Every part is rendered or transcoded and validated before the connection
+    opens, so text that can't be printed fails the call with nothing on paper
+    instead of stopping halfway through the receipt and marking the printer
+    offline.
     """
     align = text_kwargs.get("align") or "left"
     max_width_px = int(adapter.get_profile_pixel_width(hass) or FALLBACK_PROFILE_WIDTH)
-    font_size = _emoji_font_size(text_kwargs)
+    font_size, x_scale = _emoji_font_size(text_kwargs)
+    native = [
+        "" if part.emoji else await hass.async_add_executor_job(_native_text, part.text, codepage)
+        for part in parts
+    ]
 
     rendered = await hass.async_add_executor_job(
         partial(
             _render_emoji_parts,
             parts,
             font_size=font_size,
+            x_scale=x_scale,
             max_width_px=max_width_px,
             align=align,
             font_name="dejavu_mono",
@@ -176,9 +217,8 @@ async def print_parts(
     )
 
     async with adapter.batch_connection(hass) as page:
-        for part, pngs in zip(parts, rendered, strict=True):
+        for part, text, pngs in zip(parts, native, rendered, strict=True):
             if not part.emoji:
-                text = await hass.async_add_executor_job(transcode_to_codepage, part.text, codepage)
                 await page.print_text(**{**text_kwargs, "text": text, "encoding": None})
                 continue
             for png in pngs:

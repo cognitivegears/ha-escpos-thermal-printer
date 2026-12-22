@@ -126,7 +126,9 @@ async def handle_print_text_utf8(call: ServiceCall) -> None:
     async def _body(entry: Any, adapter: Any, defaults: Any, config: Any) -> None:
         codepage = config.codepage or DEFAULT_CODEPAGE
         text, emoji_parts = plan_parts(
-            call.data[ATTR_TEXT], call.data.get(ATTR_EMOJI, EMOJI_MODE_AUTO)
+            call.data[ATTR_TEXT],
+            call.data.get(ATTR_EMOJI, EMOJI_MODE_AUTO),
+            no_images=adapter.profile_no_image_support,
         )
         text_kwargs = {
             "align": call.data.get(ATTR_ALIGN) or defaults.get("align"),

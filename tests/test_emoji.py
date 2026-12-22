@@ -1,7 +1,10 @@
 """Tests for emoji detection and the emoji-aware print path."""
 
+from io import BytesIO
 from unittest.mock import MagicMock, patch
 
+from homeassistant.exceptions import ServiceValidationError
+from PIL import Image
 import pytest
 
 from custom_components.escpos_printer.const import DOMAIN
@@ -11,7 +14,11 @@ from custom_components.escpos_printer.services.emoji_printing import (
     plan_parts,
     split_into_parts,
 )
-from custom_components.escpos_printer.text_effects.font_render import render_text_image
+from custom_components.escpos_printer.text_effects.font_render import (
+    _FONTS_DIR,
+    _char_split,
+    render_text_image,
+)
 from custom_components.escpos_printer.text_utils.emoji import (
     contains_emoji,
     render_form,
@@ -272,9 +279,116 @@ class TestPrintText:
 
 
 class TestEmojiFontSize:
-    def test_follows_font_and_multiplier(self):
+    def test_height_picks_the_size_and_width_stretches_it(self):
         size = emoji_printing._emoji_font_size
-        assert size({}) == 20
-        assert size({"font": "b"}) == 15
-        assert size({"width": "double", "height": "normal"}) == 40
-        assert size({"width": 8, "height": 8}) == 160
+        assert size({}) == (20, 1.0)
+        assert size({"font": "b"}) == (15, 1.0)
+        assert size({"width": "double", "height": "normal"}) == (20, 2.0)
+        assert size({"width": "normal", "height": "double"}) == (40, 0.5)
+        assert size({"width": 8, "height": 8}) == (160, 1.0)
+
+
+async def _print(hass, data, *, no_images=False, service="print_text_utf8"):
+    """Call a print service against a fake printer and return the fake."""
+    entry = await _setup_entry(hass)
+    entry.runtime_data.adapter.profile_no_image_support = no_images
+    target = {}
+    if service == "print_message":
+        target = {"entity_id": hass.states.async_entity_ids("notify")[0]}
+    fake = MagicMock()
+    with patch("escpos.printer.Network", return_value=fake):
+        await hass.services.async_call(DOMAIN, service, {**data, **target}, blocking=True)
+    return fake
+
+
+@pytest.mark.parametrize(
+    ("service", "data"),
+    [
+        ("print_text_utf8", {"text": "Hi 😀"}),
+        ("print_message", {"message": "Hi 😀", "utf8": True}),
+    ],
+)
+async def test_auto_behaves_as_off_without_image_support(hass, service, data):
+    fake = await _print(hass, data, no_images=True, service=service)
+    fake.image.assert_not_called()
+    fake.text.assert_called_once_with("Hi ?")
+
+
+def _png_size(text, **kwargs):
+    options = {"font_size": 20, "max_width_px": 384, "align": "left", "font_name": "dejavu_mono"}
+    png = emoji_printing._render_emoji_png(text, **{**options, **kwargs})
+    return Image.open(BytesIO(png)).size
+
+
+class TestEmojiImage:
+    def test_left_aligned_crop_keeps_the_indent(self):
+        assert _png_size("      ✅ milk")[0] > _png_size("✅ milk")[0] + 60
+
+    @pytest.mark.parametrize("align", ["center", "right"])
+    def test_other_alignments_crop_both_sides(self, align):
+        assert _png_size("✅", align=align)[0] < 40
+
+    def test_width_multiplier_stretches_only_horizontally(self):
+        width, height = _png_size("✅ milk")
+        assert _png_size("✅ milk", x_scale=2.0) == (width * 2, height)
+
+    def test_stretched_lines_wrap_within_the_paper(self):
+        width, height = _png_size("✅ " * 30, x_scale=8.0)
+        assert width <= 384
+        assert height > _png_size("✅ " * 30)[1]
+
+    def test_tabs_are_expanded(self):
+        render = emoji_printing._render_emoji_parts
+        options = {
+            "font_size": 20,
+            "max_width_px": 384,
+            "align": "left",
+            "font_name": "dejavu_mono",
+        }
+        assert render([TextPart("✅\tx", emoji=True)], **options) == render(
+            [TextPart("✅       x", emoji=True)], **options
+        )
+
+
+class TestValidationPrintsNothing:
+    @pytest.mark.parametrize(
+        ("service", "data"),
+        [
+            # Fits before transcoding, too long after ("…" becomes "...").
+            ("print_text_utf8", {"text": "✅\n" + "…" * 4000}),
+            ("print_message", {"title": "✅" * 10, "message": "x" * 9995, "utf8": True}),
+        ],
+    )
+    async def test_too_long(self, hass, service, data):
+        entry = await _setup_entry(hass)
+        if service == "print_message":
+            data = {**data, "entity_id": hass.states.async_entity_ids("notify")[0]}
+        fake = MagicMock()
+        with (
+            patch("escpos.printer.Network", return_value=fake) as network,
+            pytest.raises(ServiceValidationError, match="exceeds maximum"),
+        ):
+            await hass.services.async_call(DOMAIN, service, data, blocking=True)
+        network.assert_not_called()
+        assert not fake.method_calls
+        assert entry.runtime_data.adapter.get_status() is not False
+
+
+@pytest.mark.parametrize("cluster", ["❤️", "1️⃣", "👩‍💻", "👍🏽"])
+def test_long_unspaced_text_breaks_between_clusters(cluster):
+    font = MagicMock()
+    font.getlength.side_effect = lambda s: 10 * len(s)
+    chunks = _char_split(f"ab{cluster}cd", font, 10)
+    assert cluster in chunks
+    assert "".join(chunks) == f"ab{cluster}cd"
+
+
+def test_custom_font_keeps_its_own_emoji_glyphs():
+    path = str(_FONTS_DIR / "DejaVuSans.ttf")
+
+    def render(text, **kwargs):
+        return render_text_image(text, font_size=24, max_width_px=100, **kwargs).tobytes()
+
+    # DejaVu Sans has U+1F600 but not U+1F6AA.
+    assert render("😀", font_path=path) != render("😀", font_name="dejavu_sans")
+    assert render("🚪", font_path=path) == render("🚪", font_name="dejavu_sans")
