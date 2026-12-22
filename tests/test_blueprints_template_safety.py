@@ -199,6 +199,8 @@ BLUEPRINT_CASES: dict[str, dict[str, Any]] = {
             "todo_entity": "todo.test",
             "printer": "device_id",
             "title": "Shopping",
+            "show_descriptions": True,
+            "description_prefix": "  - ",
             "style": "double",
         },
         "context": {"todo_response": _TODO_RESPONSE},
@@ -467,3 +469,24 @@ async def test_harness_passes_safe_namespace_pattern(hass: Any) -> None:  # type
     ctx: dict[str, Any] = {}
     _render_variables_block(safe_block, hass, ctx)
     assert ctx["rows"] == [[1], [2], [3]]
+
+
+@pytest.mark.parametrize(
+    ("show", "expected"),
+    [
+        (False, [["Milk"], ["Eggs"]]),
+        (True, [["Milk"], ["  - 2 litres"], ["  - a/b"], ["Eggs"]]),
+    ],
+)
+async def test_shopping_list_descriptions(hass: Any, show: bool, expected: list[list[str]]) -> None:
+    """Description lines follow their item, and only when switched on."""
+    rel_path = "blueprints/script/escpos_printer/shopping_list.yaml"
+    inputs = {**BLUEPRINT_CASES[rel_path]["inputs"], "show_descriptions": show}
+    items = [
+        {"summary": "Milk", "description": "2 litres\r\n\na|b"},
+        {"summary": "Eggs", "description": None},
+    ]
+    context: dict[str, Any] = {"todo_response": {"todo.test": {"items": items}}}
+    for block in _iter_variables_blocks(_load_blueprint(rel_path, inputs)):
+        _render_variables_block(block, hass, context)
+    assert context["rows"] == expected

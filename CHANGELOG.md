@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The shopping list blueprint can print each item's description below it. Off
+  by default; turn on **Print descriptions**. A list can have up to 200 rows,
+  and each description line counts as one. (#236)
 - Emoji now print. Until now they came out as `?`. This applies to
   `print_text_utf8`, to `print_message` with `utf8: true` and no image, and to
   `print_text_image`. Lines with emoji are printed as small images using a
