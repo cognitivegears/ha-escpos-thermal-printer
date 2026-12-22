@@ -14,7 +14,7 @@ from homeassistant.data_entry_flow import InvalidData
 from PIL import Image
 import probatio as vol
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer.const import (
     CONF_CONNECTION_TYPE,
