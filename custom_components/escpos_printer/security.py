@@ -82,7 +82,7 @@ MAX_IMAGE_PIXELS_AUTO_RESIZE = 40_000_000
 # *at the default height*; for a raised height the effective cap scales
 # proportionally — see ``max_slices_for_height``.
 DEFAULT_MAX_PROCESSED_HEIGHT = 8192  # ≈ 1.02 m at 203 dpi (8 dots/mm)
-MAX_PROCESSED_HEIGHT_MIN = 512
+MAX_PROCESSED_HEIGHT_MIN = 1024  # must fit the 600-row calibration_print sheet
 MAX_PROCESSED_HEIGHT_LIMIT = 65536  # ≈ 8.2 m at 203 dpi — hard ceiling
 MAX_PROCESSED_HEIGHT = DEFAULT_MAX_PROCESSED_HEIGHT
 MAX_SLICES = 64

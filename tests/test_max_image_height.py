@@ -214,6 +214,26 @@ async def test_tall_receipt_rejected_with_default_cap(hass, tmp_path):  # type: 
     assert not fake.image.called
 
 
+async def test_calibration_sheet_fits_lowest_cap(hass):  # type: ignore[no-untyped-def]
+    await _setup(hass, {CONF_MAX_IMAGE_HEIGHT: MAX_PROCESSED_HEIGHT_MIN})
+    fake = MagicMock()
+    with patch("escpos.printer.Network", return_value=fake):
+        await hass.services.async_call(DOMAIN, "calibration_print", {}, blocking=True)
+    assert fake.image.called
+
+
+async def test_print_text_image_uses_printer_cap(hass):  # type: ignore[no-untyped-def]
+    await _setup(hass, {CONF_MAX_IMAGE_HEIGHT: 1024})
+    text = "\n".join(f"line {i}" for i in range(80))
+    fake = MagicMock()
+    with patch("escpos.printer.Network", return_value=fake):
+        with pytest.raises(Exception, match="exceeds maximum 1024px"):
+            await hass.services.async_call(
+                DOMAIN, "print_text_image", {"text": text}, blocking=True
+            )
+    assert not fake.image.called
+
+
 # ---------------------------------------------------------------------------
 # Renderer <= processor invariant
 # ---------------------------------------------------------------------------
