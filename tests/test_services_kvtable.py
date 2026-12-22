@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.exceptions import ServiceValidationError
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer.const import DEFAULT_LINE_WIDTH, DOMAIN
 

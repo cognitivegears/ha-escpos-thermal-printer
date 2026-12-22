@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from homeassistant.const import CONF_HOST, CONF_PORT
 import probatio as vol
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer.const import (
     CONF_BAUDRATE,
@@ -97,6 +97,7 @@ async def test_reconfigure_network_happy_path(hass):  # type: ignore[no-untyped-
     """Reconfiguring a network printer's host updates the same entry in place."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -146,6 +147,7 @@ async def test_reconfigure_network_preserves_manual_rename(hass):  # type: ignor
     """A user-renamed title must survive a reconfigure to a new address."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Front Counter Printer",  # manually renamed, not "host:port"
         data={
             CONF_HOST: "1.2.3.4",
@@ -194,6 +196,7 @@ async def test_reconfigure_network_detected_fields_replace_on_requery(hass):  # 
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -273,6 +276,7 @@ async def test_reconfigure_network_detected_fields_survive_transient_requery_fai
     busy (query returns None) must not destroy a good prior detection."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -320,6 +324,7 @@ async def test_reconfigure_network_address_change_clears_mac_address(hass):  # t
     entry at different hardware the MAC no longer describes."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -365,6 +370,7 @@ async def test_reconfigure_network_same_address_keeps_mac_on_query_miss(hass):  
     the MAC describes the address binding, not the GS I reply."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -408,6 +414,7 @@ async def test_reconfigure_network_cannot_connect(hass):  # type: ignore[no-unty
     """A failed connection probe re-renders the form with cannot_connect and leaves the entry alone."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -445,6 +452,7 @@ async def test_reconfigure_bluetooth_unique_id_mismatch_aborts(hass):  # type: i
     """Reconfiguring Bluetooth to a *different* MAC aborts instead of hijacking the entry."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Bluetooth Printer AA:BB:CC:DD:EE:FF",
         data={
             CONF_BT_MAC: "AA:BB:CC:DD:EE:FF",
@@ -484,6 +492,7 @@ async def test_reconfigure_usb_backfills_unique_id_when_none(hass):  # type: ign
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -547,6 +556,7 @@ async def test_reconfigure_usb_manual_keeps_serial_suffixed_unique_id(hass):  # 
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -597,6 +607,7 @@ async def test_reconfigure_usb_manual_different_vid_pid_still_aborts(hass):  # t
     """A genuinely different vid:pid base must still trip the mismatch guard."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -642,6 +653,7 @@ async def test_reconfigure_usb_manual_seeds_stored_timeout(hass):  # type: ignor
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -675,6 +687,7 @@ async def test_reconfigure_usb_seeds_stored_timeout(hass):  # type: ignore[no-un
     """B5: same guard as above, for the discovery-backed reconfigure_usb form."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -722,6 +735,7 @@ async def test_reconfigure_usb_preselects_configured_device(hass):  # type: igno
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0E28",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -774,6 +788,7 @@ async def test_reconfigure_usb_falls_back_when_configured_device_missing(hass): 
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:FFFF",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -819,6 +834,7 @@ async def test_reconfigure_network_case_insensitive_collision_aborts(hass):  # t
     """
     existing = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Printer.local:9100",
         data={
             CONF_HOST: "Printer.local",
@@ -832,6 +848,7 @@ async def test_reconfigure_network_case_insensitive_collision_aborts(hass):  # t
 
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -875,6 +892,7 @@ async def test_reconfigure_serial_case_insensitive_collision_aborts(hass):  # ty
     """Same case-collision guard as network, for the serial port path."""
     existing = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Serial /dev/TTYUSB0",
         data={
             CONF_SERIAL_PORT: "/dev/TTYUSB0",
@@ -888,6 +906,7 @@ async def test_reconfigure_serial_case_insensitive_collision_aborts(hass):  # ty
 
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Serial /dev/ttyUSB1",
         data={
             CONF_SERIAL_PORT: "/dev/ttyUSB1",
@@ -1022,6 +1041,7 @@ async def test_reconfigure_usb_legacy_collision_with_other_entry_aborts(hass):  
     """
     owner = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -1035,6 +1055,7 @@ async def test_reconfigure_usb_legacy_collision_with_other_entry_aborts(hass):  
 
     legacy = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202 (legacy)",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -1083,6 +1104,7 @@ async def test_reconfigure_usb_uses_stored_endpoints_for_probe(hass):  # type: i
     """A manual entry with custom in_ep/out_ep is re-probed under those same endpoints."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -1133,6 +1155,7 @@ async def test_reconfigure_usb_invalid_device_selection_shows_error(hass):  # ty
     """Selecting a choice key that no longer matches a discovered printer errors."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -1167,6 +1190,7 @@ async def test_reconfigure_usb_manual_sentinel_routes_to_manual_step(hass):  # t
     """Picking the manual-entry sentinel routes to reconfigure_usb_manual."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -1204,6 +1228,7 @@ async def test_finalize_usb_reconfigure_probe_failure_shows_error(hass):  # type
     """A failed connect probe re-renders the manual reconfigure form with an error."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="USB Printer 04B8:0202",
         data={
             CONF_VENDOR_ID: 0x04B8,
@@ -1246,6 +1271,7 @@ async def test_reconfigure_serial_happy_path(hass):  # type: ignore[no-untyped-d
     """Reconfiguring a serial printer's port updates the same entry and its auto title."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Serial /dev/ttyUSB0",
         data={
             CONF_SERIAL_PORT: "/dev/ttyUSB0",
@@ -1294,6 +1320,7 @@ async def test_reconfigure_serial_suggests_stored_baudrate_as_string(hass):  # t
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Serial /dev/ttyUSB0",
         data={
             CONF_SERIAL_PORT: "/dev/ttyUSB0",
@@ -1339,6 +1366,7 @@ async def test_reconfigure_serial_preserves_manual_rename(hass):  # type: ignore
     """A user-renamed title must survive a reconfigure to a new port."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Kitchen Receipt Printer",  # manually renamed, not "Serial <port>"
         data={
             CONF_SERIAL_PORT: "/dev/ttyUSB0",
@@ -1378,6 +1406,7 @@ async def test_reconfigure_serial_invalid_baudrate_reorders_cleanly(hass):  # ty
     """A non-numeric baudrate must hit invalid_baudrate, not raise out of int()."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Serial /dev/ttyUSB0",
         data={
             CONF_SERIAL_PORT: "/dev/ttyUSB0",
@@ -1408,6 +1437,7 @@ async def test_reconfigure_bluetooth_happy_path(hass):  # type: ignore[no-untype
     """Reconfiguring a Bluetooth printer's channel updates the same entry in place."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Bluetooth Printer AA:BB:CC:DD:EE:FF",
         data={
             CONF_BT_MAC: "AA:BB:CC:DD:EE:FF",
@@ -1450,6 +1480,7 @@ async def test_reconfigure_bluetooth_invalid_mac_shows_error(hass):  # type: ign
     """An unparsable MAC re-renders the form instead of proceeding."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Bluetooth Printer AA:BB:CC:DD:EE:FF",
         data={
             CONF_BT_MAC: "AA:BB:CC:DD:EE:FF",
@@ -1477,6 +1508,7 @@ async def test_reconfigure_bluetooth_invalid_channel_shows_error(hass):  # type:
     """An out-of-range RFCOMM channel re-renders the form instead of proceeding."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Bluetooth Printer AA:BB:CC:DD:EE:FF",
         data={
             CONF_BT_MAC: "AA:BB:CC:DD:EE:FF",

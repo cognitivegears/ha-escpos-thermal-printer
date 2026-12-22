@@ -18,7 +18,7 @@ updates:
     groups:
       ha-test-harness:
         patterns:
-          - "pytest-homeassistant-custom-component"
+          - "pytest-homeassistant"
           - "pytest-asyncio"
           - "pytest-cov"
       ruff-toolchain:
@@ -31,7 +31,7 @@ updates:
           - "pip-audit*"
           - "diff-cover*"
     ignore:
-      # pytest-homeassistant-custom-component hard-pins pytest==9.0.0 (and
+      # pytest-homeassistant hard-pins pytest==9.2.0 (and
       # any future pin set by that package), so bumping pytest independently
       # creates an unresolvable conflict. Let the HA test harness drive the
       # pytest version; revisit if upstream loosens the pin.
@@ -46,8 +46,8 @@ updates:
       # unresolvable resolver conflict in CI. Let HA drive the version;
       # revisit when HA bumps it. See pyproject.toml dependencies for context.
       - dependency-name: "pillow"
-      # respx is hard-pinned by pytest-homeassistant-custom-component
-      # (currently respx==0.22.0). Bumping independently breaks the HA test
+      # respx is hard-pinned by pytest-homeassistant
+      # (currently respx==0.23.1). Bumping independently breaks the HA test
       # harness install. Let the HA test harness drive the version; revisit
       # if upstream loosens the pin.
       - dependency-name: "respx"

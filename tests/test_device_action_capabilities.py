@@ -29,7 +29,7 @@ from custom_components.escpos_printer.device_action.constants import (
 async def _make_device(hass: Any, identifiers: set[tuple[str, str]]) -> str:
     """Register a device with the given identifiers and return its id."""
     from homeassistant.helpers import device_registry as dr
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(domain=DOMAIN, data={}, unique_id=str(identifiers))
     entry.add_to_hass(hass)
@@ -46,7 +46,7 @@ async def _setup_device_with_profile(hass: Any, profile: str) -> str:
 
     from homeassistant.const import CONF_HOST, CONF_PORT
     from homeassistant.helpers import device_registry as dr
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.escpos_printer.const import CONF_PROFILE
 

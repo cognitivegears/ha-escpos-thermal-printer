@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `qrcode` bumped from 8.2 to 8.3.1 and `wcwidth` from 0.9.5 to 0.9.6.
 - Dev/CI: mypy 2.5.0, ruff 0.17.8, diff-cover 11.0.5, and CodeQL action
   4.39.7.
+- Dev/CI: tests now use Home Assistant's own `pytest-homeassistant` 2026.12.3
+  instead of `pytest-homeassistant-custom-component`, which no longer works
+  with current Home Assistant. Pillow, dbus-fast, serialx, and pytest dev pins
+  moved to match.
+
+### Fixed
+
+- Printers with a USB serial number or a known MAC address no longer log a
+  `DeviceInfo` deprecation warning on Home Assistant 2026.12. The old code
+  would have stopped working in 2027.12.
 
 ## [1.3.0] - 2026-11-22
 

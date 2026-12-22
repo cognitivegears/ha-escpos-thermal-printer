@@ -45,7 +45,7 @@ MANIFEST_EXCLUDES: set[str] = {"pillow", "dbus-fast"}
 # to avoid conflicts with Home Assistant's own pins.
 MANIFEST_OVERRIDES: dict[str, str] = {
     # serialx is pinned by HA core via package_constraints.txt (1.9.0 in
-    # 2026.9.0, 1.10.0 in 2026.9.3, 1.11.0 in 2026.10.4). An exact pin in
+    # 2026.9.0, 1.10.0 in 2026.9.3, 1.15.1 in 2026.12.3). An exact pin in
     # manifest.json would be unsatisfiable on HA versions that carry a
     # different pin. The floor tracks the oldest supported HA (2026.9.0);
     # this integration uses the sync API throughout, so >=1.9.0,<2 is safe

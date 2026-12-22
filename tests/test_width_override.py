@@ -3,7 +3,7 @@
 from unittest.mock import patch
 
 from homeassistant.const import CONF_HOST, CONF_PORT
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer import _shared_print_config
 from custom_components.escpos_printer.const import (
@@ -47,6 +47,7 @@ async def test_options_flow_clears_width_override(hass) -> None:  # type: ignore
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
