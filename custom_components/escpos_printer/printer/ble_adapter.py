@@ -59,6 +59,8 @@ def _text_line_height(font_size: int) -> int:
 class BleRasterJob(Escpos):
     """Render standard print operations into one monochrome raster job."""
 
+    native_qr = False
+
     def __init__(self, profile: BlePrinterProfile) -> None:
         super().__init__()
         self.width = profile.width
@@ -76,6 +78,9 @@ class BleRasterJob(Escpos):
 
     def _dpi(self) -> int:
         return 203
+
+    def line_spacing(self, spacing: int | None = None, divisor: int = 180) -> None:
+        """Ignore ESC/POS line spacing; text is rasterized."""
 
     def charcode(self, code: str = "AUTO") -> None:
         """Text is rasterized from Unicode."""
@@ -295,6 +300,10 @@ class BlePrinterAdapter(EscposPrinterAdapterBase):
 
     async def cut(self, hass: HomeAssistant, *, mode: str, feed_before_cut: bool = True) -> None:
         """Report that this printer has no cutter."""
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ble_unsupported")
+
+    async def reset(self, hass: HomeAssistant) -> None:
+        """Report that this printer has no reset command."""
         raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ble_unsupported")
 
     async def beep(self, hass: HomeAssistant, *, times: int = 2, duration: int = 4) -> None:
