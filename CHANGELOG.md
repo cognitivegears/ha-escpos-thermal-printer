@@ -7,17 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0-beta.1] - 2026-12-21
+
 ### Added
 
-- The shopping list blueprint can print each item's description below it. Off
-  by default; turn on **Print descriptions**. A list can have up to 200 rows,
-  and each description line counts as one. (#236)
+- Print to Bluetooth LE pocket and label printers, through a local Bluetooth
+  adapter or a connectable Bluetooth proxy. Add the integration and choose
+  **Bluetooth Low Energy (BLE)**. See
+  [Bluetooth LE setup](docs/bluetooth.md#bluetooth-low-energy-ble).
+  Only the Crafts&Co Fichero Mini Pocket Printer (4777, firmware V3.20) profile
+  is confirmed on hardware. The Fichero D11s and Fichero 3561 profiles are not
+  yet confirmed. Please send test reports to [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
+- Scan for and pair Bluetooth Classic printers from the setup dialog, with no
+  terminal commands. This needs access to the host's D-Bus (`/run/dbus`);
+  without it, pair the printer on the host and enter its MAC address.
 - Emoji now print. Until now they came out as `?`. This applies to
   `print_text_utf8`, to `print_message` with `utf8: true` and no image, and to
   `print_text_image`. Lines with emoji are printed as small images using a
   bundled monochrome font. For the first two, this is on by default
   (`emoji: auto`); set `emoji: off` to keep the old `?` behavior, or
   `emoji: strip` to remove emoji. See [docs/emoji.md](docs/emoji.md).
+- German translation of the setup dialogs, options, actions and messages.
+- The shopping list blueprint can print each item's description below it. Off
+  by default; turn on **Print descriptions**. A list can have up to 200 rows,
+  and each description line counts as one. (#236)
 - **Configurable max image height.** A new per-printer option, **Max image
   height**, replaces the fixed 8192-row cap on processed images (range
   1024–65536, default 8192, so nothing changes unless you set it). The
@@ -48,17 +61,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   model dropdown, aliased to the TM-T20II and TM-T88V profiles, from users'
   calibration reports (#174, #208). CP1252 didn't print correctly on the
   PP-6900; use CP858 there.
-- Scan for and pair Bluetooth Classic printers from the setup dialog, with no
-  terminal commands. This needs access to the host's D-Bus (`/run/dbus`);
-  without it, pair the printer on the host and enter its MAC address.
-- German translation of the setup dialogs, options, actions and messages.
-- Print to Bluetooth LE pocket and label printers, through a local Bluetooth
-  adapter or a connectable Bluetooth proxy. Add the integration and choose
-  **Bluetooth Low Energy (BLE)**. See
-  [Bluetooth LE setup](docs/bluetooth.md#bluetooth-low-energy-ble).
-- Only the Crafts&Co Fichero Mini Pocket Printer (4777, firmware V3.20) profile
-  is confirmed on hardware. The Fichero D11s and Fichero 3561 profiles are not
-  yet confirmed. Please send test reports to [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
 
 ### Changed
 
@@ -80,7 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Update Last Print immediately and guard printer buttons during reload
+- **Last Print** updates right after a print, and pressing a printer button
+  while the integration reloads now shows a clear message.
 - Printers with a USB serial number or a known MAC address no longer log a
   `DeviceInfo` deprecation warning on Home Assistant 2026.12. The old code
   would have stopped working in 2027.12.
