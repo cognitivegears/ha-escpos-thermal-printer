@@ -110,8 +110,11 @@ _LOGGER.debug(log_msg)
   data URIs)
 - Maximum decoded pixel count: 20 million per decode (40 million with
   `auto_resize`, since the source is downscaled after decode)
-- Maximum processed image height: 8192 px
-- Maximum image slices per print: 64 (avoids paper-DoS via tall ribbons)
+- Maximum processed image height: 8192 px by default, configurable per
+  printer as **Max image height** (1024–65536 rows)
+- Maximum image slices per print: 64 at the default height, scaled in
+  proportion when the height cap is raised (avoids paper-DoS via tall
+  ribbons)
 - Maximum feed lines: 50
 - Maximum beep repetitions: 9 (the cap python-escpos itself enforces)
 

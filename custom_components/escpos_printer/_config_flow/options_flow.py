@@ -35,6 +35,7 @@ from ..const import (
     CONF_IMPL,
     CONF_KEEPALIVE,
     CONF_LINE_WIDTH,
+    CONF_MAX_IMAGE_HEIGHT,
     CONF_PROFILE,
     CONF_RELIABILITY_PROFILE,
     CONF_SERIAL_WRITE_CHUNK_DELAY_MS,
@@ -61,6 +62,11 @@ from ..const import (
     RELIABILITY_PROFILE_BLUETOOTH,
     RELIABILITY_PROFILE_CONSERVATIVE,
     RELIABILITY_PROFILE_FAST_LAN,
+)
+from ..security import (
+    DEFAULT_MAX_PROCESSED_HEIGHT,
+    MAX_PROCESSED_HEIGHT_LIMIT,
+    MAX_PROCESSED_HEIGHT_MIN,
 )
 from .calibration_steps import CalibrationFlowMixin
 from .network_helpers import validate_custom_line_width
@@ -368,6 +374,15 @@ class EscposOptionsFlowHandler(CalibrationFlowMixin, config_entries.OptionsFlowW
                 CONF_ALLOW_LOCAL_IMAGE_URLS,
                 default=opts.get(CONF_ALLOW_LOCAL_IMAGE_URLS, DEFAULT_ALLOW_LOCAL_IMAGE_URLS),
             ): bool,
+            # Paper-waste guard for image prints. Default keeps the
+            # historical 8192-row cap; bounds live in security.py.
+            vol.Optional(
+                CONF_MAX_IMAGE_HEIGHT,
+                default=opts.get(CONF_MAX_IMAGE_HEIGHT, DEFAULT_MAX_PROCESSED_HEIGHT),
+            ): vol.All(
+                vol.Coerce(int),
+                vol.Range(min=MAX_PROCESSED_HEIGHT_MIN, max=MAX_PROCESSED_HEIGHT_LIMIT),
+            ),
         }
         if connection_type not in (CONNECTION_TYPE_USB, CONNECTION_TYPE_SERIAL):
             schema_fields[vol.Optional(CONF_KEEPALIVE, default=opts.get(CONF_KEEPALIVE, False))] = (

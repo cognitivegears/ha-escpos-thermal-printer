@@ -24,9 +24,9 @@ from PIL import Image, ImageOps
 
 from ..const import DEFAULT_DITHER, DEFAULT_THRESHOLD
 from ..security import (
+    DEFAULT_MAX_PROCESSED_HEIGHT,
     MAX_IMAGE_PIXELS,
     MAX_IMAGE_PIXELS_AUTO_RESIZE,
-    MAX_PROCESSED_HEIGHT,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -117,6 +117,13 @@ class ImageProcessOptions:
     auto_resize: bool = False
     """If True, downscale the decoded image early before the size cap fires."""
 
+    max_height: int = DEFAULT_MAX_PROCESSED_HEIGHT
+    """Refuse images taller than this many rows after rotate/resize.
+
+    Per-printer (options flow ``max_image_height``); the default is the
+    historical 8192-row cap.
+    """
+
 
 def process_image(img: Image.Image, opts: ImageProcessOptions) -> Image.Image:
     """Apply the processing pipeline to ``img`` and return the result."""
@@ -177,13 +184,14 @@ def process_image(img: Image.Image, opts: ImageProcessOptions) -> Image.Image:
         img = ImageOps.mirror(img)
 
     # Bounds checked AFTER rotate/resize so expand=True can't sneak a
-    # tall image past the schema-level cap. Error text suggests the two
+    # tall image past the schema-level cap. Error text suggests the
     # concrete knobs the user can turn so they don't have to read source.
-    if img.height > MAX_PROCESSED_HEIGHT:
+    if img.height > opts.max_height:
         raise ValueError(
             f"Processed image height {img.height}px exceeds max "
-            f"{MAX_PROCESSED_HEIGHT}px — reduce image_width or set "
-            f"rotation=90/270 to print landscape"
+            f"{opts.max_height}px — reduce image_width, set "
+            f"rotation=90/270 to print landscape, or raise Max image "
+            f"height in the printer's options"
         )
 
     if opts.dither == "floyd-steinberg":

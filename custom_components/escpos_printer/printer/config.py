@@ -26,6 +26,7 @@ from ..const import (
     DEFAULT_SERIAL_WRITE_CHUNK_DELAY_MS,
     DEFAULT_SERIAL_WRITE_CHUNK_SIZE,
 )
+from ..security import DEFAULT_MAX_PROCESSED_HEIGHT
 
 
 @dataclass
@@ -47,6 +48,9 @@ class BasePrinterConfig:
     # addresses. Off by default; the always-unsafe ranges (link-local
     # metadata, multicast, reserved) stay blocked regardless.
     allow_local_image_urls: bool = False
+    # Longest single image print, in rows (dots), after rotate/resize.
+    # Default mirrors ``security.DEFAULT_MAX_PROCESSED_HEIGHT``.
+    max_image_height: int = DEFAULT_MAX_PROCESSED_HEIGHT
 
 
 @dataclass

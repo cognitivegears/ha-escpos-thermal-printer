@@ -77,8 +77,33 @@ MAX_IMAGE_PIXELS_AUTO_RESIZE = 40_000_000
 # Post-processing height (rows) and per-print slice count caps. Both
 # protect against paper-waste DoS (legitimate receipts rarely exceed
 # either limit; an attacker can otherwise burn the entire roll).
-MAX_PROCESSED_HEIGHT = 8192
+#
+# The height cap is configurable per printer (options flow,
+# ``max_image_height``) within ``[MIN_, LIMIT_]``; the default is
+# unchanged. ``MAX_PROCESSED_HEIGHT`` is kept as an alias of the default
+# for callers that import the old name. ``MAX_SLICES`` is the slice cap
+# *at the default height*; for a raised height the effective cap scales
+# proportionally — see ``max_slices_for_height``.
+DEFAULT_MAX_PROCESSED_HEIGHT = 8192  # ≈ 1.02 m at 203 dpi (8 dots/mm)
+MAX_PROCESSED_HEIGHT_MIN = 1024  # must fit the 600-row calibration_print sheet
+MAX_PROCESSED_HEIGHT_LIMIT = 65536  # ≈ 8.2 m at 203 dpi — hard ceiling
+MAX_PROCESSED_HEIGHT = DEFAULT_MAX_PROCESSED_HEIGHT
 MAX_SLICES = 64
+
+
+def max_slices_for_height(max_height: int) -> int:
+    """Return the slice cap that goes with a processed-height cap.
+
+    Scales ``MAX_SLICES`` by ``max_height / DEFAULT_MAX_PROCESSED_HEIGHT``
+    so raising the height cap doesn't just trip the slice cap at
+    ``64 x fragment_height`` rows. Never drops below ``MAX_SLICES``:
+    lowering the height cap already bounds the paper, and tightening the
+    slice cap too would reject small-fragment prints that print today.
+    At the default height this returns exactly ``MAX_SLICES``.
+    """
+    scaled = -(-MAX_SLICES * max_height // DEFAULT_MAX_PROCESSED_HEIGHT)  # ceil
+    return max(MAX_SLICES, scaled)
+
 
 # URL validation
 VALID_URL_SCHEMES = frozenset({"http", "https"})
@@ -124,23 +149,37 @@ ALLOWED_FONT_EXTENSIONS = frozenset({".ttf", ".otf"})
 MAX_FONT_SIZE_BYTES = 16 * 1024 * 1024
 
 # Cap on the rendered text-image canvas. ``MAX_RENDER_HEIGHT_PX`` is the
-# pre-rotation height ceiling — chosen to match ``MAX_PROCESSED_HEIGHT``
-# so a canvas that passes here cannot stall the downstream slice
-# pipeline. ``MAX_RENDER_PIXELS`` is a belt-and-braces total-area cap
-# against any rotation/expand explosion that doubles memory.
-MAX_RENDER_HEIGHT_PX = MAX_PROCESSED_HEIGHT  # 8192
+# pre-rotation height ceiling — chosen to match the default processed
+# height cap so a canvas that passes here cannot stall the downstream
+# slice pipeline. ``MAX_RENDER_PIXELS`` is a belt-and-braces total-area
+# cap against any rotation/expand explosion that doubles memory.
+MAX_RENDER_HEIGHT_PX = DEFAULT_MAX_PROCESSED_HEIGHT  # 8192
 MAX_RENDER_PIXELS = 5_000_000  # ~5 MP — well above any legitimate receipt
 
 # B-L5: pin the invariant. The text-image renderer (``text_effects.font_render``)
-# uses ``MAX_RENDER_HEIGHT_PX`` to reject canvases the downstream slicer
+# uses its height cap to reject canvases the downstream slicer
 # (``image_processor``) couldn't handle anyway. If a future change splits
 # the two, the renderer could produce a canvas the slicer immediately
-# rejects.
-assert MAX_RENDER_HEIGHT_PX <= MAX_PROCESSED_HEIGHT, (
-    "MAX_RENDER_HEIGHT_PX must not exceed MAX_PROCESSED_HEIGHT — the "
-    "renderer's height cap must stay <= the slicer's height cap so a "
+# rejects. With a per-printer processed-height cap, the renderer uses
+# ``render_height_cap(max_image_height)``, which is <= that cap for every
+# configured value; this assert pins the module-level default.
+assert MAX_RENDER_HEIGHT_PX <= DEFAULT_MAX_PROCESSED_HEIGHT, (
+    "MAX_RENDER_HEIGHT_PX must not exceed DEFAULT_MAX_PROCESSED_HEIGHT — "
+    "the renderer's height cap must stay <= the slicer's height cap so a "
     "canvas that passes here cannot stall the slice pipeline."
 )
+
+
+def render_height_cap(max_image_height: int) -> int:
+    """Return the text-image renderer's feed-axis cap for a printer.
+
+    Follows a lowered ``max_image_height`` so the renderer never makes a
+    canvas the processor would reject, but never rises above
+    ``MAX_RENDER_HEIGHT_PX``: ``print_text_image`` keeps its own bound
+    (and ``MAX_RENDER_PIXELS``) whatever the image cap is set to.
+    """
+    return min(MAX_RENDER_HEIGHT_PX, max_image_height)
+
 
 # Permitted data-URI subtypes. Pinned so a future regression can't
 # accidentally enable SVG (no Pillow renderer; cairo-based fallbacks are
