@@ -771,6 +771,7 @@ async def test_only_connection_errors_mark_a_print_offline(hass, error, online):
         with pytest.raises(HomeAssistantError):
             await adapter.print_text(hass, text="Test print")
     assert adapter.get_status() is online
+    assert adapter.get_diagnostics()["last_error_reason"]
 
 
 async def test_ble_status_check_offline_and_recovery(hass):  # type: ignore[no-untyped-def]
@@ -786,16 +787,12 @@ async def test_ble_status_check_offline_and_recovery(hass):  # type: ignore[no-u
     assert adapter.get_diagnostics()["last_error_reason"] is None
 
 
-async def test_ble_status_is_unknown_until_the_printer_has_been_seen(hass):  # type: ignore[no-untyped-def]
+async def test_ble_first_status_check_forgives_an_unseen_printer(hass):  # type: ignore[no-untyped-def]
     """Scanners may not have heard the printer yet right after a restart."""
     adapter = await _adapter(hass)
-    unseen = _link_opener(error=ble_transport.BleNotVisibleError("not visible"))
-    with unseen:
-        await adapter._status_check(hass)
-    assert adapter.get_status() is None
-    with _link_opener(AsyncMock()):
-        await adapter._status_check(hass)
     with _link_opener(error=ble_transport.BleNotVisibleError("not visible")):
+        await adapter._status_check(hass)
+        assert adapter.get_status() is None
         await adapter._status_check(hass)
     assert adapter.get_status() is False
 

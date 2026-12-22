@@ -236,11 +236,12 @@ class BlePrinterAdapter(EscposPrinterAdapterBase):
                 ):
                     pass
             except (*BLE_ERRORS, BlePrinterMismatchError) as err:
+                first_check = self._last_check is None
                 now = dt_util.utcnow()
                 self._last_check = self._last_error = now
                 self._last_error_reason = sanitize_log_message(str(err)) or "BLE connection failed"
                 # Right after a restart no scanner may have heard the printer yet.
-                if self._last_ok is not None or not isinstance(err, BleNotVisibleError):
+                if not first_check or not isinstance(err, BleNotVisibleError):
                     self._notify_status_change(False)
             else:
                 self._last_error_reason = None
@@ -271,7 +272,8 @@ class BlePrinterAdapter(EscposPrinterAdapterBase):
                         self._profile, raster, printer.paper_feed(), printer.density
                     )
             except (HomeAssistantError, *BLE_ERRORS, BlePrinterMismatchError) as err:
-                _LOGGER.debug("BLE printing failed: %s", sanitize_log_message(str(err)))
+                reason = sanitize_log_message(str(err)) or "BLE printing failed"
+                _LOGGER.debug("BLE printing failed: %s", reason)
                 # A refusal or wrong profile comes from a printer that answered.
                 await super()._release_printer(
                     hass,
@@ -280,6 +282,8 @@ class BlePrinterAdapter(EscposPrinterAdapterBase):
                     failed=True,
                     notify_status=not isinstance(err, HomeAssistantError | BlePrinterMismatchError),
                 )
+                self._last_error = dt_util.utcnow()
+                self._last_error_reason = reason
                 if isinstance(err, HomeAssistantError):
                     raise
                 raise HomeAssistantError(

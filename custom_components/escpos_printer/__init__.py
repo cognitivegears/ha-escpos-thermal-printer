@@ -11,6 +11,7 @@ from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.importlib import async_import_module
 
 from .capabilities import (
     PROFILE_AUTO,
@@ -231,6 +232,8 @@ async def _bluetooth_config(
         profile = profiles.get(key)
         if profile is None:
             raise ConfigEntryError(translation_domain=DOMAIN, translation_key="ble_profile_missing")
+        # The factory imports this late; load it off the event loop first.
+        await async_import_module(hass, f"{__package__}.printer.ble_adapter")
     return BluetoothPrinterConfig(
         mac=str(entry.data.get(CONF_BT_MAC, "")),
         rfcomm_channel=int(entry.data.get(CONF_RFCOMM_CHANNEL, DEFAULT_RFCOMM_CHANNEL)),
