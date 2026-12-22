@@ -354,7 +354,8 @@
       "bt_pair_busy": "Another pairing is already in progress on this host. Wait a moment and try again.",
       "bt_pair_not_found": "The printer disappeared from the Bluetooth device list. Scan again.",
       "bt_pair_unavailable": "The Bluetooth adapter isn't ready. Check that Bluetooth is enabled on the host.",
-      "bt_pin_invalid": "Enter a PIN of 1 to 16 characters (letters, digits or symbols)."
+      "bt_scan_empty": "The scan found no new devices. Check that Bluetooth is enabled on the host, put the printer into pairing mode and scan again.",
+    "bt_pin_invalid": "Enter a PIN of 1 to 16 characters (letters, digits or symbols)."
     },
     "abort": {
       "already_configured": "This printer is already configured.",

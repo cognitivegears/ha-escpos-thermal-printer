@@ -186,7 +186,7 @@ The printer should be in this list. You can also check `bluetoothctl devices Tru
 4. Pick your printer from the list (or use **Manual MAC entry** if it doesn't show up)
 5. Accept the defaults and finish
 
-> If HA shows "No paired Bluetooth printers found" right after pairing, restart Home Assistant (**Settings → System → Restart**) and try again.
+> If HA shows "No Bluetooth printers found" right after pairing, restart Home Assistant (**Settings → System → Restart**) and try again.
 
 The dropdown filters to imaging-class Bluetooth devices by default so your phone and headset don't clutter the list. If your printer doesn't advertise the Class-of-Device correctly (some cheap models don't), pick **Show all Bluetooth devices** from the dropdown. Or use **Manual MAC entry** if you already know the address.
 
@@ -194,12 +194,12 @@ The **RFCOMM channel** is hidden by default; almost every ESC/POS printer uses c
 
 ### No paired devices found
 
-If the picker shows **No paired Bluetooth printers found**:
+If the setup dialog shows **No Bluetooth printers found**:
 
-- The host can't see any paired BT devices, *or*
+- The host has no paired Bluetooth devices, *or*
 - bluez D-Bus isn't reachable from the HA process (most likely on HA Container without `/run/dbus` mounted, or rootless Docker).
 
-Pair the printer first using the steps above, or, if you already know the MAC, submit the form to enter it manually. The data plane works without bluez D-Bus as long as `AF_BLUETOOTH` is reachable.
+Choose **Scan for nearby printers** to find and pair your printer. If the scan finds nothing, pair the printer using the steps above, or, if you already know the MAC, choose **Enter the MAC address manually**. The data plane works without bluez D-Bus as long as `AF_BLUETOOTH` is reachable.
 
 ## Profile preselection
 
@@ -290,7 +290,7 @@ Bluetooth Classic / RFCOMM has security properties you should understand before 
 
 ### HA-side problems
 
-- **"No paired Bluetooth printers found" in the config flow**: Restart Home Assistant after pairing (**Settings → System → Restart**). If it still doesn't appear, use **Manual MAC entry** with the address from `bluetoothctl devices`.
+- **"No Bluetooth printers found" in the config flow**: Choose **Scan for nearby printers**. If you paired by hand, restart Home Assistant (**Settings → System → Restart**). If it still doesn't appear, choose **Enter the MAC address manually** and use the address from `bluetoothctl devices`.
 - **`bt_unavailable`**: Kernel doesn't expose `AF_BLUETOOTH`. HA Container without `--net=host` is the typical culprit.
 - **`bt_permission_denied`**: HA process lacks Bluetooth socket permission. Add to the `bluetooth` group on bare Linux.
 - **`bt_device_not_found`**: Printer was never paired on the host, or pairing didn't persist. Re-run Steps 3–4.

@@ -14,6 +14,7 @@ from custom_components.escpos_printer._config_flow import bluetooth_helpers
 from custom_components.escpos_printer.bluez import parse_bluez_devices
 from custom_components.escpos_printer.bluez_pairing import (
     PAIR_ERROR_AUTH_FAILED,
+    PAIR_ERROR_AUTH_REJECTED,
     PAIR_ERROR_FAILED,
     PAIR_ERROR_NOT_FOUND,
     PAIR_ERROR_TIMEOUT,
@@ -27,6 +28,7 @@ from custom_components.escpos_printer.const import (
     CONF_BT_PIN,
     CONF_CONNECTION_TYPE,
     CONNECTION_TYPE_BLUETOOTH,
+    DOMAIN,
 )
 
 STEPS = "custom_components.escpos_printer._config_flow.bluetooth_steps."
@@ -273,9 +275,11 @@ class TestPairBluetoothDevice:
     @pytest.mark.asyncio
     async def test_unknown_device(self):
         bus = MagicMock()
+        managed = {"/hci0": {"org.bluez.Adapter1": {"Powered": _var(True)}}}
         with (
             patch.object(bluez_pairing, "_connect_system_bus", AsyncMock(return_value=bus)),
-            patch.object(bluez_pairing, "_get_managed_objects", AsyncMock(return_value={})),
+            patch.object(bluez_pairing, "_get_managed_objects", AsyncMock(return_value=managed)),
+            patch.object(bluez_pairing, "_run_inquiry", AsyncMock()),
         ):
             result = await bluez_pairing.pair_bluetooth_device(PRINTER_MAC)
         assert result.error == PAIR_ERROR_NOT_FOUND
@@ -502,6 +506,7 @@ class TestScanStep:
             await flow._bt_task
             done = await flow.async_step_bluetooth_scan()
         assert done["step_id"] == "bluetooth_select"
+        assert flow._pending_bt_errors == {"base": "bt_scan_empty"}
 
     @pytest.mark.asyncio
     async def test_crashed_scan_is_treated_as_empty(self, hass):
@@ -706,10 +711,212 @@ class TestPinAndNameHandling:
         ("raw", "expected"),
         [
             ("Netum NT-1809DD", "Netum NT-1809DD"),
-            ("[click](http://evil.example)", "click http://evil.example"),
-            ("**bold** <b>x</b>\n", "bold b x /b"),
+            ("[click](http://evil.example/x)", "click http evil example x"),
+            ("www.evil.example a@b.c", "www evil example a b c"),
+            ("**bold** <b>x</b>\n", "bold b x b"),
             ("a" * 100, "a" * 64),
         ],
     )
     def test_device_names_are_made_markdown_safe(self, raw, expected):
         assert bluetooth_helpers.markdown_safe_name(raw) == expected
+
+
+def _adapter(*, powered):
+    return {"org.bluez.Adapter1": {"Powered": _var(powered)}}
+
+
+class TestAdapterChoice:
+    TWO_ADAPTERS = {
+        "/org/bluez/hci0": _adapter(powered=False),
+        "/org/bluez/hci1": _adapter(powered=True),
+    }
+
+    @pytest.mark.asyncio
+    async def test_scan_uses_the_powered_adapter(self):
+        with (
+            patch.object(bluez_pairing, "_connect_system_bus", AsyncMock(return_value=MagicMock())),
+            patch.object(
+                bluez_pairing,
+                "_get_managed_objects",
+                AsyncMock(return_value=self.TWO_ADAPTERS),
+            ),
+            patch.object(bluez_pairing, "_run_inquiry", AsyncMock()) as inquiry,
+        ):
+            await bluez_pairing.discover_bluetooth_devices(0)
+        assert inquiry.await_args.args[1] == "/org/bluez/hci1"
+
+    @pytest.mark.parametrize(
+        ("adapters", "expected"),
+        [(("hci0", "hci1"), "hci1"), (("hci0",), "hci0")],
+    )
+    def test_device_under_the_powered_adapter_is_preferred(self, adapters, expected):
+        device = {"org.bluez.Device1": _managed_device(PRINTER_MAC, paired=False)}
+        managed = dict(self.TWO_ADAPTERS)
+        managed.update({f"/org/bluez/{name}/dev": device for name in adapters})
+        path = bluez_pairing._find_device_path(managed, PRINTER_MAC)
+        assert path == f"/org/bluez/{expected}/dev"
+
+    @pytest.mark.parametrize("managed", [{}, {"/org/bluez/hci0": _adapter(powered=False)}])
+    @pytest.mark.asyncio
+    async def test_no_usable_adapter_is_reported_as_unavailable(self, managed):
+        with (
+            patch.object(bluez_pairing, "_get_managed_objects", AsyncMock(return_value=managed)),
+            patch.object(bluez_pairing, "_run_inquiry", AsyncMock()) as inquiry,
+        ):
+            result = await bluez_pairing._pair_with_agent(MagicMock(), PRINTER_MAC, ("0000",), 5.0)
+        assert result == PairingResult(False, PAIR_ERROR_UNAVAILABLE)
+        inquiry.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_adapter_that_is_not_ready_during_rediscovery(self):
+        managed = {"/org/bluez/hci0": _adapter(powered=True)}
+        error = DBusError("org.bluez.Error.NotReady", "off")
+        with (
+            patch.object(bluez_pairing, "_connect_system_bus", AsyncMock(return_value=MagicMock())),
+            patch.object(bluez_pairing, "_get_managed_objects", AsyncMock(return_value=managed)),
+            patch.object(bluez_pairing, "_run_inquiry", AsyncMock(side_effect=error)),
+        ):
+            result = await bluez_pairing.pair_bluetooth_device(PRINTER_MAC)
+        assert result == PairingResult(False, PAIR_ERROR_UNAVAILABLE)
+
+
+class TestAgentCleanup:
+    @staticmethod
+    def _manager():
+        return SimpleNamespace(call_register_agent=AsyncMock(), call_unregister_agent=AsyncMock())
+
+    @pytest.mark.parametrize(
+        ("errors", "expected"),
+        [
+            ((PAIR_ERROR_AUTH_FAILED, PAIR_ERROR_AUTH_REJECTED), PAIR_ERROR_AUTH_FAILED),
+            ((PAIR_ERROR_AUTH_FAILED, PAIR_ERROR_TIMEOUT), PAIR_ERROR_TIMEOUT),
+            ((PAIR_ERROR_AUTH_REJECTED,), PAIR_ERROR_AUTH_REJECTED),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_failed_pairing_removes_the_agent(self, errors, expected):
+        bus, manager = MagicMock(), self._manager()
+        attempts = AsyncMock(side_effect=[PairingResult(False, error) for error in errors])
+        with (
+            patch.object(bluez_pairing, "_proxy_interface", AsyncMock(return_value=manager)),
+            patch.object(bluez_pairing, "_call_pair", attempts),
+        ):
+            result = await bluez_pairing._pair_with_pins(
+                bus, object(), "/dev", ("0000", "1234"), 5.0
+            )
+        assert result.error == expected
+        manager.call_unregister_agent.assert_awaited_once_with(bluez_pairing.AGENT_PATH)
+        bus.unexport.assert_called_once_with(bluez_pairing.AGENT_PATH)
+
+    @pytest.mark.asyncio
+    async def test_cancellation_mid_pair_removes_the_agent(self):
+        bus, manager = MagicMock(), self._manager()
+        started = asyncio.Event()
+
+        async def hang():
+            started.set()
+            await asyncio.Event().wait()
+
+        device = SimpleNamespace(call_pair=hang)
+        with patch.object(bluez_pairing, "_proxy_interface", AsyncMock(return_value=manager)):
+            task = asyncio.create_task(
+                bluez_pairing._pair_with_pins(bus, device, "/dev", ("0000",), 30.0)
+            )
+            await started.wait()
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        manager.call_unregister_agent.assert_awaited_once_with(bluez_pairing.AGENT_PATH)
+        bus.unexport.assert_called_once_with(bluez_pairing.AGENT_PATH)
+
+
+async def _start_bluetooth_flow(hass):
+    """Open the setup dialog on a host with no paired Bluetooth devices."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_CONNECTION_TYPE: CONNECTION_TYPE_BLUETOOTH}
+    )
+    assert result["type"] == "menu"
+    return result["flow_id"]
+
+
+class TestWholeFlow:
+    @pytest.mark.asyncio
+    async def test_scan_pair_with_pin_and_create_the_entry(self, hass):
+        flows = hass.config_entries.flow
+        scan, scan_gate = _gated([_scan_device()])
+        gates = [asyncio.Event(), asyncio.Event()]
+        results = [PairingResult(False, PAIR_ERROR_AUTH_FAILED), PairingResult(True)]
+        pins = []
+
+        async def pair(_mac, pin=None):
+            attempt = len(pins)
+            pins.append(pin)
+            await gates[attempt].wait()
+            return results[attempt]
+
+        with (
+            patch(STEPS + "_list_paired_bluetooth_devices", AsyncMock(return_value=[])),
+            patch(STEPS + "_scan_bluetooth_devices", scan),
+            patch(STEPS + "_pair_bluetooth_device", pair),
+            patch(STEPS + "_can_connect_bluetooth", return_value=(True, None, None)),
+            patch("custom_components.escpos_printer.async_setup_entry", return_value=True),
+        ):
+            flow_id = await _start_bluetooth_flow(hass)
+            result = await flows.async_configure(flow_id, {"next_step_id": "bluetooth_scan"})
+            assert result["progress_action"] == "bluetooth_scan"
+            scan_gate.set()
+            await hass.async_block_till_done()
+            result = await flows.async_configure(flow_id)
+            assert result["step_id"] == "bluetooth_select"
+
+            result = await flows.async_configure(
+                flow_id, {"bt_device": PRINTER_MAC, "advanced_options": {}}
+            )
+            assert result["progress_action"] == "bluetooth_pair"
+            gates[0].set()
+            await hass.async_block_till_done()
+            result = await flows.async_configure(flow_id)
+            assert result["step_id"] == "bluetooth_pin"
+
+            result = await flows.async_configure(flow_id, {CONF_BT_PIN: "9876"})
+            assert result["progress_action"] == "bluetooth_pair"
+            gates[1].set()
+            await hass.async_block_till_done()
+            result = await flows.async_configure(flow_id)
+            assert result["step_id"] == "codepage"
+
+            result = await flows.async_configure(flow_id, {})
+            await hass.async_block_till_done()
+
+        assert pins == [None, "9876"]
+        assert result["type"] == "create_entry"
+        assert result["data"]["bt_mac"] == PRINTER_MAC
+
+    @pytest.mark.asyncio
+    async def test_closing_the_dialog_mid_scan_stops_discovery(self, hass):
+        adapter = SimpleNamespace(
+            call_set_discovery_filter=AsyncMock(),
+            call_start_discovery=AsyncMock(),
+            call_stop_discovery=AsyncMock(),
+        )
+        managed = {"/org/bluez/hci0": _adapter(powered=True)}
+        with (
+            patch(STEPS + "_list_paired_bluetooth_devices", AsyncMock(return_value=[])),
+            patch.object(bluez_pairing, "_connect_system_bus", AsyncMock(return_value=MagicMock())),
+            patch.object(bluez_pairing, "_get_managed_objects", AsyncMock(return_value=managed)),
+            patch.object(bluez_pairing, "_proxy_interface", AsyncMock(return_value=adapter)),
+        ):
+            flow_id = await _start_bluetooth_flow(hass)
+            flows = hass.config_entries.flow
+            result = await flows.async_configure(flow_id, {"next_step_id": "bluetooth_scan"})
+            assert result["type"] == "progress"
+            task = flows._progress[flow_id]._bt_task
+            adapter.call_start_discovery.assert_awaited_once()
+            adapter.call_stop_discovery.assert_not_awaited()
+
+            flows.async_abort(flow_id)
+            await asyncio.gather(task, return_exceptions=True)
+
+        assert task.cancelled()
+        adapter.call_stop_discovery.assert_awaited_once()
