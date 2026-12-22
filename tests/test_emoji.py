@@ -207,6 +207,24 @@ class TestPrintText:
         image_at = next(i for i, (name, _) in enumerate(sequence) if name == "image")
         assert sequence[image_at - 1] == ("set", "center")
 
+    async def test_line_height_applies_to_the_native_text(self, hass):
+        await _setup_entry(hass)
+        fake = MagicMock()
+        with patch("escpos.printer.Network", return_value=fake):
+            await hass.services.async_call(
+                DOMAIN,
+                "print_text_utf8",
+                {"text": "Heading\nDoor 🚪 open", "line_height": 40},
+                blocking=True,
+            )
+        calls = [c for c in fake.method_calls if c[0] in ("text", "image", "line_spacing")]
+        assert [(c[0], c.args) for c in calls[:3]] == [
+            ("line_spacing", (40,)),
+            ("text", ("Heading\n",)),
+            ("line_spacing", ()),
+        ]
+        assert calls[3][0] == "image"
+
     async def test_plain_text_still_takes_the_single_call_path(self, hass):
         await _setup_entry(hass)
         fake = MagicMock()
