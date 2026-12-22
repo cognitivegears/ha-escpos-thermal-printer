@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from ..security import MAX_RENDER_HEIGHT_PX, MAX_RENDER_PIXELS, open_local_font_no_follow
-from ..text_utils.emoji import contains_emoji, render_form, split_runs
+from ..text_utils.emoji import contains_emoji, render_form, split_clusters, split_runs
 
 if TYPE_CHECKING:
     from PIL.Image import Image as PILImage
@@ -101,15 +101,24 @@ class _FontStack:
     the emoji font, both on one shared baseline.
     """
 
-    def __init__(self, text_font: Any, emoji_font: Any) -> None:
+    def __init__(self, text_font: Any, emoji_font: Any, *, prefer_text_font: bool) -> None:
         self._text_font = text_font
         self._emoji_font = emoji_font
+        self._prefer_text_font = prefer_text_font
 
     def _runs(self, text: str) -> list[tuple[str, Any]]:
-        return [
-            (render_form(run.text), self._emoji_font) if run.emoji else (run.text, self._text_font)
-            for run in split_runs(text)
-        ]
+        runs: list[tuple[str, Any]] = []
+        for run in split_runs(text):
+            if not run.emoji:
+                runs.append((run.text, self._text_font))
+            elif not self._prefer_text_font:
+                runs.append((render_form(run.text), self._emoji_font))
+            else:
+                for cluster in split_clusters(run.text):
+                    form = render_form(cluster)
+                    has_it = all(_has_glyph(self._text_font, char) for char in form)
+                    runs.append((form, self._text_font if has_it else self._emoji_font))
+        return runs
 
     def getlength(self, text: str) -> float:
         return float(sum(font.getlength(run) for run, font in self._runs(text)))
@@ -130,6 +139,18 @@ class _FontStack:
             x += font.getlength(run)
 
 
+def _has_glyph(font: Any, char: str) -> bool:
+    """True if ``font`` draws ``char`` as something other than its missing glyph."""
+
+    def shape(c: str) -> tuple[Any, ...]:
+        return font.getbbox(c), font.getlength(c), bytes(font.getmask(c))
+
+    # U+10FFFF is a noncharacter, so it always draws the missing glyph.
+    return shape(char) != shape("\U0010ffff")
+
+
+# Shared across executor threads without a lock, like ``_cached_custom_font``.
+@lru_cache(maxsize=8)
 def _load_emoji_font(font_size: int) -> Any:
     from PIL import ImageFont  # noqa: PLC0415
 
@@ -172,7 +193,7 @@ def _char_split(word: str, font: Any, max_width_px: int) -> list[str]:
     chunks: list[str] = []
     buf_chars: list[str] = []
     buf_w = 0
-    for ch in word:
+    for ch in split_clusters(word):
         if getlength is not None:
             try:
                 # Round up — per-char ``getlength`` returns advance
@@ -333,7 +354,8 @@ def render_text_image(
         raise ValueError(f"Could not load font {resolved.name!r}: {exc}") from exc
 
     if contains_emoji(text):
-        font = _FontStack(font, _load_emoji_font(font_size))
+        # A user's own font keeps the emoji it has; ours only fills the gaps.
+        font = _FontStack(font, _load_emoji_font(font_size), prefer_text_font=bool(font_path))
 
     rotated = rotation in (90, 270)
     # For 90/270 the canvas's width axis runs along the paper feed (long

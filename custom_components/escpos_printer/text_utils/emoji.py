@@ -328,7 +328,20 @@ def split_runs(text: str) -> list[TextRun]:
 
 def contains_emoji(text: str) -> bool:
     """Return True if ``text`` holds at least one emoji cluster."""
-    return any(run.emoji for run in split_runs(text))
+    if text.isascii():
+        return False
+    return any(_emoji_cluster_length(text, index) for index in range(len(text)))
+
+
+def split_clusters(text: str) -> list[str]:
+    """Cut ``text`` into characters, keeping each emoji cluster whole."""
+    clusters: list[str] = []
+    index = 0
+    while index < len(text):
+        length = _emoji_cluster_length(text, index) or 1
+        clusters.append(text[index : index + length])
+        index += length
+    return clusters
 
 
 def render_form(emoji_run: str) -> str:
@@ -368,6 +381,7 @@ __all__ = [
     "TextRun",
     "contains_emoji",
     "render_form",
+    "split_clusters",
     "split_runs",
     "strip_emoji",
 ]
