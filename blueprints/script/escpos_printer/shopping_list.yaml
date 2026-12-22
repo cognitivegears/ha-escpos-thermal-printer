@@ -3,8 +3,8 @@ blueprint:
   description: >
     Print all open items from a Home Assistant todo entity as a
     receipt-style shopping list. Drops a bordered title at the top
-    and an itemised table below. Item descriptions (if present) are
-    printed indented below the item.
+    and an itemised table below. Item descriptions can be printed
+    indented below each item.
   domain: script
   source_url: https://github.com/cognitivegears/ha-escpos-thermal-printer/blob/main/blueprints/script/escpos_printer/shopping_list.yaml
   input:
@@ -29,7 +29,7 @@ blueprint:
     show_descriptions:
       name: Print descriptions
       description: Print the item description (if any) indented below the item.
-      default: true
+      default: false
       selector:
         boolean: {}
     description_prefix:
