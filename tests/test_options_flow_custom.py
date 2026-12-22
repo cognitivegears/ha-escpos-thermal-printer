@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from homeassistant.const import CONF_HOST, CONF_PORT
 import probatio as vol
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer.const import (
     CONF_BT_MAC,
@@ -35,6 +35,7 @@ async def _open_settings(hass, entry: MockConfigEntry):  # type: ignore[no-untyp
 async def _setup_entry(hass) -> MockConfigEntry:  # type: ignore[no-untyped-def]
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -158,6 +159,7 @@ async def test_options_flow_bluetooth_reliability_defaults_to_auto(hass):  # typ
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Bluetooth Printer AA:BB:CC:DD:EE:FF",
         data={
             CONF_BT_MAC: "AA:BB:CC:DD:EE:FF",
@@ -188,6 +190,7 @@ async def test_options_flow_bluetooth_status_interval_still_defaults_to_0(hass):
     """
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Bluetooth Printer AA:BB:CC:DD:EE:FF",
         data={
             CONF_BT_MAC: "AA:BB:CC:DD:EE:FF",
@@ -258,6 +261,7 @@ async def test_options_flow_custom_codepage_invalid(hass):  # type: ignore[no-un
 def _bt_entry() -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="Bluetooth Printer AA:BB:CC:DD:EE:FF",
         data={
             CONF_BT_MAC: "AA:BB:CC:DD:EE:FF",

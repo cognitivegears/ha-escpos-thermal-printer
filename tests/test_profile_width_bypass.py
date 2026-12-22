@@ -22,7 +22,7 @@ from escpos.printer import Dummy
 from homeassistant.const import CONF_HOST, CONF_PORT
 from PIL import Image
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer.const import DOMAIN
 from custom_components.escpos_printer.printer.image_operations import (

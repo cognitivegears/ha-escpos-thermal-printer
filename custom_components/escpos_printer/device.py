@@ -7,6 +7,8 @@ binary_sensor.py, sensor.py, and notify.py each used to build independently
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
 from homeassistant.helpers.entity import DeviceInfo
@@ -66,17 +68,19 @@ def build_device_info(entry: ConfigEntry) -> DeviceInfo:
     )
     manufacturer = entry.data.get(CONF_DETECTED_MANUFACTURER) or "ESC/POS"
 
-    info = DeviceInfo(
+    # Collected first: setting DeviceInfo items is deprecated since HA 2026.12.
+    extra: dict[str, Any] = {}
+    if connection_type == CONNECTION_TYPE_USB:
+        serial = _usb_serial_number(entry)
+        if serial:
+            extra["serial_number"] = serial
+    mac = entry.data.get(CONF_MAC_ADDRESS)
+    if mac:
+        extra["connections"] = {(CONNECTION_NETWORK_MAC, mac)}
+    return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
         name=f"ESC/POS Printer {entry.title}",
         manufacturer=manufacturer,
         model=model,
+        **extra,
     )
-    if connection_type == CONNECTION_TYPE_USB:
-        serial = _usb_serial_number(entry)
-        if serial:
-            info["serial_number"] = serial
-    mac = entry.data.get(CONF_MAC_ADDRESS)
-    if mac:
-        info["connections"] = {(CONNECTION_NETWORK_MAC, mac)}
-    return info
