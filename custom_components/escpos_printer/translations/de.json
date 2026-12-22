@@ -26,7 +26,7 @@
           "host": "IP-Adresse oder Hostname des Druckers.",
           "port": "Netzwerkport (meist 9100).",
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
-          "profile": "Wähle dein Druckermodell – oder „Generisch (kein Profil)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(kompatibel)“. Wähle „Benutzerdefiniert“, um einen Profilnamen von Hand einzugeben."
+          "profile": "Wähle dein Druckermodell – oder „Generic (no profile)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(compatible)“. Wähle „Custom“, um einen Profilnamen von Hand einzugeben."
         }
       },
       "usb_select": {
@@ -40,7 +40,7 @@
         "data_description": {
           "usb_device": "Wähle deinen Drucker aus den erkannten USB-Geräten.",
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
-          "profile": "Wähle dein Druckermodell – oder „Generisch (kein Profil)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(kompatibel)“."
+          "profile": "Wähle dein Druckermodell – oder „Generic (no profile)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(compatible)“."
         }
       },
       "usb_all_devices": {
@@ -58,7 +58,7 @@
           "in_ep": "Lass den Standardwert (130), solange dein Drucker funktioniert. Das ist die USB-Adresse, über die der Druckerstatus empfangen wird.",
           "out_ep": "Lass den Standardwert (1), solange dein Drucker funktioniert. Das ist die USB-Adresse, über die Daten an den Drucker gesendet werden.",
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
-          "profile": "Wähle dein Druckermodell – oder „Generisch (kein Profil)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(kompatibel)“."
+          "profile": "Wähle dein Druckermodell – oder „Generic (no profile)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(compatible)“."
         }
       },
       "usb_manual": {
@@ -78,7 +78,7 @@
           "in_ep": "Lass den Standardwert (130), solange dein Drucker funktioniert. Das ist die USB-Adresse, über die der Druckerstatus empfangen wird.",
           "out_ep": "Lass den Standardwert (1), solange dein Drucker funktioniert. Das ist die USB-Adresse, über die Daten an den Drucker gesendet werden.",
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
-          "profile": "Wähle dein Druckermodell – oder „Generisch (kein Profil)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(kompatibel)“."
+          "profile": "Wähle dein Druckermodell – oder „Generic (no profile)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(compatible)“."
         }
       },
       "usb_confirm": {
@@ -88,21 +88,21 @@
           "profile": "Druckerprofil"
         },
         "data_description": {
-          "profile": "Wähle dein Druckermodell – oder „Generisch (kein Profil)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(kompatibel)“."
+          "profile": "Wähle dein Druckermodell – oder „Generic (no profile)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(compatible)“."
         }
       },
       "bluetooth_select": {
         "title": "Bluetooth-Drucker einrichten",
-        "description": "Wähle einen Drucker aus der Liste. Geräte mit dem Zusatz „noch nicht gekoppelt“ werden beim Absenden automatisch gekoppelt. Dein Drucker fehlt? Versetze ihn in den Kopplungsmodus und wähle „Nach Geräten in der Nähe suchen“.",
+        "description": "Wähle einen Drucker aus der Liste. Geräte mit dem Zusatz „not paired yet“ werden beim Absenden automatisch gekoppelt. Dein Drucker fehlt? Versetze ihn in den Kopplungsmodus und wähle „Scan for nearby devices“.",
         "data": {
           "bt_device": "Bluetooth-Gerät",
           "timeout": "Zeitüberschreitung (Sekunden)",
           "profile": "Druckerprofil"
         },
         "data_description": {
-          "bt_device": "Wähle deinen Drucker. Mit „Nach Geräten in der Nähe suchen“ findest du Drucker, die mit diesem Host noch nicht gekoppelt sind.",
+          "bt_device": "Wähle deinen Drucker. Mit „Scan for nearby devices“ findest du Drucker, die mit diesem Host noch nicht gekoppelt sind.",
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
-          "profile": "Wähle dein Druckermodell – oder „Generisch (kein Profil)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(kompatibel)“."
+          "profile": "Wähle dein Druckermodell – oder „Generic (no profile)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(compatible)“."
         },
         "sections": {
           "advanced_options": {
@@ -118,7 +118,7 @@
       },
       "bluetooth_manual": {
         "title": "Bluetooth manuell konfigurieren",
-        "description": "Gib die Bluetooth-MAC-Adresse deines Druckers ein. Er muss bereits mit dem Host gekoppelt sein – um ihn stattdessen aus Home Assistant zu koppeln, gehe zurück und wähle „Nach Geräten in der Nähe suchen“.",
+        "description": "Gib die Bluetooth-MAC-Adresse deines Druckers ein. Er muss bereits mit dem Host gekoppelt sein – um ihn stattdessen aus Home Assistant zu koppeln, gehe zurück und wähle „Scan for nearby devices“.",
         "data": {
           "bt_mac": "MAC-Adresse",
           "rfcomm_channel": "RFCOMM-Kanal",
@@ -129,7 +129,7 @@
           "bt_mac": "Bluetooth-MAC-Adresse im Format AA:BB:CC:DD:EE:FF.",
           "rfcomm_channel": "RFCOMM-Kanal (bei ESC/POS-Druckern fast immer 1).",
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
-          "profile": "Wähle dein Druckermodell – oder „Generisch (kein Profil)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(kompatibel)“."
+          "profile": "Wähle dein Druckermodell – oder „Generic (no profile)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(compatible)“."
         }
       },
       "bluetooth_no_devices": {
@@ -162,10 +162,10 @@
           "default_cut": "Standard-Schnittmodus"
         },
         "data_description": {
-          "codepage": "Zeichenkodierung bzw. Codepage für Text. Wähle „Benutzerdefiniert“, um eine Codepage von Hand einzugeben.",
+          "codepage": "Zeichenkodierung bzw. Codepage für Text. Wähle „Custom“, um eine Codepage von Hand einzugeben.",
           "line_width": "Anzahl der Zeichen pro Zeile (Spalten). Wähle eine Voreinstellung oder gib eine eigene Zahl ein.",
           "width_pixels": "Überschreibt die druckbare Breite des Profils für Bilder. Leer lassen, um das Profil zu verwenden. Übliche Werte: 384 (58 mm), 576 (80 mm).",
-          "impl": "ESC/POS-Befehlssatz zum Drucken von Bildern. „Automatisch“ folgt dem Druckerprofil; ändere ihn, wenn Bilder verzerrt oder gar nicht gedruckt werden.",
+          "impl": "ESC/POS-Befehlssatz zum Drucken von Bildern. „Auto“ folgt dem Druckerprofil; ändere ihn, wenn Bilder verzerrt oder gar nicht gedruckt werden.",
           "default_align": "Standardausrichtung beim Drucken von Text.",
           "default_cut": "Standard-Papierschnitt nach dem Drucken."
         }
@@ -201,7 +201,7 @@
         }
       },
       "serial": {
-        "title": "Serielle Drucker einrichten",
+        "title": "Seriellen Drucker einrichten",
         "description": "Wähle den seriellen Anschluss deines Druckers und lege die Verbindungseinstellungen fest.",
         "data": {
           "serial_port": "Serieller Anschluss",
@@ -213,7 +213,7 @@
           "serial_port": "Pfad des seriellen Anschlusses (z. B. /dev/ttyUSB0, /dev/ttyACM0, COM3) oder URL (z. B. esphome://host:6053?port_name=Name, rfc2217://host:2217, socket://host:9100).",
           "baudrate": "Baudrate der seriellen Verbindung.",
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
-          "profile": "Wähle dein Druckermodell – oder „Generisch (kein Profil)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(kompatibel)“. Wähle „Benutzerdefiniert“, um einen Profilnamen von Hand einzugeben."
+          "profile": "Wähle dein Druckermodell – oder „Generic (no profile)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(compatible)“. Wähle „Custom“, um einen Profilnamen von Hand einzugeben."
         }
       },
       "reconfigure_network": {
@@ -379,7 +379,7 @@
       "invalid_profile": "Ungültiger Druckerprofilname.",
       "invalid_codepage": "Ungültige Codepage bzw. Zeichenkodierung.",
       "invalid_line_width": "Ungültige Zeilenbreite. Es muss eine positive Zahl sein.",
-      "line_width_missing": "Gib die Zeichenanzahl der ersten Zeile ein (16–96) oder wähle „Diesen Schritt überspringen“.",
+      "line_width_missing": "Gib die Zeichenanzahl der ersten Zeile ein (16–96) oder wähle „Skip this step“.",
       "line_width_exceeds_width": "Das sind mehr Zeichen, als auf die gewählte druckbare Breite passen. Zähle nur die erste gedruckte Zeile: die letzte Zahl darin plus die Punkte danach.",
       "bt_status_interval_too_low": "Das Statusabfrage-Intervall muss bei Bluetooth-Druckern 0 (deaktiviert) oder mindestens 60 Sekunden betragen.",
       "calibration_print_failed": "Das Drucken der Testseite ist fehlgeschlagen. Prüfe den Drucker und versuche es erneut."
@@ -426,7 +426,7 @@
           "default_align": "Standardausrichtung beim Drucken von Text.",
           "default_cut": "Standard-Papierschnitt nach dem Drucken.",
           "reliability_profile": "Wählt sichere Standardwerte für Bild-Blockgröße, Pause zwischen den Blöcken und ESC/POS-Bildbefehl. Optionen im Dienstaufruf haben immer Vorrang.",
-          "impl": "ESC/POS-Befehlssatz zum Drucken von Bildern. „Automatisch“ folgt dem Druckerprofil; ändere ihn, wenn Bilder verzerrt oder gar nicht gedruckt werden.",
+          "impl": "ESC/POS-Befehlssatz zum Drucken von Bildern. „Auto“ folgt dem Druckerprofil; ändere ihn, wenn Bilder verzerrt oder gar nicht gedruckt werden.",
           "keepalive": "Hält die Verbindung zwischen Druckaufträgen offen (nur Netzwerkdrucker).",
           "status_interval": "Wie oft der Druckerstatus abgefragt wird (0 zum Deaktivieren).",
           "allow_local_image_urls": "Erlaubt print_image_url (und den übrigen Bilddiensten), URLs abzurufen, die auf private, LAN- oder Loopback-Adressen zeigen, und Nicht-Standard-Ports zu verwenden (z. B. eine lokale Kamera, ein Frigate-Proxy auf :5000 oder deine Home-Assistant-Instanz auf :8123). Standardmäßig aus. Cloud-Metadaten- und Link-Local-Adressen bleiben auch dann gesperrt.",
@@ -452,7 +452,7 @@
       },
       "calibrate_width": {
         "title": "Kalibrieren: Papierbreite",
-        "description": "Dein Drucker hat gerade für jede mögliche Breite einen beschrifteten Kasten gedruckt. Ein Kasten, der für deinen Drucker zu breit ist, verliert seinen rechten Rand – er wird abgeschnitten oder in Fragmenten umgebrochen. Wähle den BREITESTEN Kasten, dessen rechter Rand als saubere, ununterbrochene Linie gedruckt wurde. Hat kein Kasten einen intakten rechten Rand, wähle „Kein rechter Rand war intakt“.",
+        "description": "Dein Drucker hat gerade für jede mögliche Breite einen beschrifteten Kasten gedruckt. Ein Kasten, der für deinen Drucker zu breit ist, verliert seinen rechten Rand – er wird abgeschnitten oder in Fragmenten umgebrochen. Wähle den BREITESTEN Kasten, dessen rechter Rand als saubere, ununterbrochene Linie gedruckt wurde. Hat kein Kasten einen intakten rechten Rand, wähle „None had an intact right edge“.",
         "data": {
           "first_equal": "Breitester Kasten mit intaktem rechten Rand",
           "action": "Aktion"
@@ -460,7 +460,7 @@
       },
       "calibrate_ruler": {
         "title": "Kalibrieren: Zeichen pro Zeile",
-        "description": "Dein Drucker hat gerade eine Linealzeile aus Punkten mit den Zahlen 10, 20, 30 … gedruckt, gefolgt von einer oder zwei übrigen Zeilen, die du ignorieren kannst. Betrachte nur die ERSTE gedruckte Zeile: Suche die letzte vollständige Zahl darin und addiere 1 für jeden Punkt danach. Beispiel: Endet die Zeile mit „40..“, gib 42 ein. Bist du unsicher, wähle „Diesen Schritt überspringen“.",
+        "description": "Dein Drucker hat gerade eine Linealzeile aus Punkten mit den Zahlen 10, 20, 30 … gedruckt, gefolgt von einer oder zwei übrigen Zeilen, die du ignorieren kannst. Betrachte nur die ERSTE gedruckte Zeile: Suche die letzte vollständige Zahl darin und addiere 1 für jeden Punkt danach. Beispiel: Endet die Zeile mit „40..“, gib 42 ein. Bist du unsicher, wähle „Skip this step“.",
         "data": {
           "last_marker": "Zeichen in der ersten Zeile",
           "action": "Aktion"
@@ -468,7 +468,7 @@
       },
       "calibrate_codepage": {
         "title": "Kalibrieren: Zeichenkodierung",
-        "description": "Dein Drucker hat gerade pro möglicher Kodierung eine nummerierte Zeile gedruckt, die jeweils den idealen Text „{sample}“ darzustellen versucht. Hake jede Zeile an, deren Ausdruck ihrem eigenen erwarteten Text aus der Kästchenbeschriftung entspricht – auch inklusive etwaiger ?-Zeichen. Eine Zeile, die genau das druckt, was ihre Beschriftung zeigt, ist eine funktionierende Codepage. Passt keine, oder möchtest du die Zeichenkodierung lieber unverändert lassen, wähle „Diesen Schritt überspringen“.",
+        "description": "Dein Drucker hat gerade pro möglicher Kodierung eine nummerierte Zeile gedruckt, die jeweils den idealen Text „{sample}“ darzustellen versucht. Hake jede Zeile an, deren Ausdruck ihrem eigenen erwarteten Text aus der Kästchenbeschriftung entspricht – auch inklusive etwaiger ?-Zeichen. Eine Zeile, die genau das druckt, was ihre Beschriftung zeigt, ist eine funktionierende Codepage. Passt keine, oder möchtest du die Zeichenkodierung lieber unverändert lassen, wähle „Skip this step“.",
         "data": {
           "codepages_match": "Zeilen, die ihrem erwarteten Text entsprechen",
           "action": "Aktion"
@@ -476,7 +476,7 @@
       },
       "calibrate_summary": {
         "title": "Kalibrieren: Zusammenfassung",
-        "description": "Gemessene Einstellungen – Bildmethode: {impl}; Papierbreite: {width_pixels} px; Zeichen pro Zeile: {line_width}; Zeichenkodierung: {codepage}. „Speichern“ übernimmt diese in die Druckeroptionen (nicht gemessene Einstellungen bleiben unverändert). Gib optional vorher dein Druckermodell an – der nächste Bildschirm und eine Benachrichtigung enthalten dann einen Link zum Teilen, um diesen Drucker in die escpos-printer-db aufzunehmen.",
+        "description": "Gemessene Einstellungen – Bildmethode: {impl}; Papierbreite: {width_pixels} px; Zeichen pro Zeile: {line_width}; Zeichenkodierung: {codepage}. „Save calibration“ übernimmt diese in die Druckeroptionen (nicht gemessene Einstellungen bleiben unverändert). Gib optional vorher dein Druckermodell an – der nächste Bildschirm und eine Benachrichtigung enthalten dann einen Link zum Teilen, um diesen Drucker in die escpos-printer-db aufzunehmen.",
         "data": {
           "model": "Druckermodell (optional, für den Link zum Teilen)",
           "action": "Aktion"
@@ -611,7 +611,7 @@
           },
           "calibrate_width": {
             "title": "Kalibrieren: Papierbreite",
-            "description": "Dein Drucker hat gerade für jede mögliche Breite einen beschrifteten Kasten gedruckt. Ein Kasten, der für deinen Drucker zu breit ist, verliert seinen rechten Rand – er wird abgeschnitten oder in Fragmenten umgebrochen. Wähle den BREITESTEN Kasten, dessen rechter Rand als saubere, ununterbrochene Linie gedruckt wurde. Hat kein Kasten einen intakten rechten Rand, wähle „Kein rechter Rand war intakt“.",
+            "description": "Dein Drucker hat gerade für jede mögliche Breite einen beschrifteten Kasten gedruckt. Ein Kasten, der für deinen Drucker zu breit ist, verliert seinen rechten Rand – er wird abgeschnitten oder in Fragmenten umgebrochen. Wähle den BREITESTEN Kasten, dessen rechter Rand als saubere, ununterbrochene Linie gedruckt wurde. Hat kein Kasten einen intakten rechten Rand, wähle „None had an intact right edge“.",
             "data": {
               "first_equal": "Breitester Kasten mit intaktem rechten Rand",
               "action": "Aktion"
@@ -619,7 +619,7 @@
           },
           "calibrate_ruler": {
             "title": "Kalibrieren: Zeichen pro Zeile",
-            "description": "Dein Drucker hat gerade eine Linealzeile aus Punkten mit den Zahlen 10, 20, 30 … gedruckt, gefolgt von einer oder zwei übrigen Zeilen, die du ignorieren kannst. Betrachte nur die ERSTE gedruckte Zeile: Suche die letzte vollständige Zahl darin und addiere 1 für jeden Punkt danach. Beispiel: Endet die Zeile mit „40..“, gib 42 ein. Bist du unsicher, wähle „Diesen Schritt überspringen“.",
+            "description": "Dein Drucker hat gerade eine Linealzeile aus Punkten mit den Zahlen 10, 20, 30 … gedruckt, gefolgt von einer oder zwei übrigen Zeilen, die du ignorieren kannst. Betrachte nur die ERSTE gedruckte Zeile: Suche die letzte vollständige Zahl darin und addiere 1 für jeden Punkt danach. Beispiel: Endet die Zeile mit „40..“, gib 42 ein. Bist du unsicher, wähle „Skip this step“.",
             "data": {
               "last_marker": "Zeichen in der ersten Zeile",
               "action": "Aktion"
@@ -627,7 +627,7 @@
           },
           "calibrate_codepage": {
             "title": "Kalibrieren: Zeichenkodierung",
-            "description": "Dein Drucker hat gerade pro möglicher Kodierung eine nummerierte Zeile gedruckt, die jeweils den idealen Text „{sample}“ darzustellen versucht. Hake jede Zeile an, deren Ausdruck ihrem eigenen erwarteten Text aus der Kästchenbeschriftung entspricht – auch inklusive etwaiger ?-Zeichen. Eine Zeile, die genau das druckt, was ihre Beschriftung zeigt, ist eine funktionierende Codepage. Passt keine, oder möchtest du die Zeichenkodierung lieber unverändert lassen, wähle „Diesen Schritt überspringen“.",
+            "description": "Dein Drucker hat gerade pro möglicher Kodierung eine nummerierte Zeile gedruckt, die jeweils den idealen Text „{sample}“ darzustellen versucht. Hake jede Zeile an, deren Ausdruck ihrem eigenen erwarteten Text aus der Kästchenbeschriftung entspricht – auch inklusive etwaiger ?-Zeichen. Eine Zeile, die genau das druckt, was ihre Beschriftung zeigt, ist eine funktionierende Codepage. Passt keine, oder möchtest du die Zeichenkodierung lieber unverändert lassen, wähle „Skip this step“.",
             "data": {
               "codepages_match": "Zeilen, die ihrem erwarteten Text entsprechen",
               "action": "Aktion"
@@ -635,7 +635,7 @@
           },
           "calibrate_summary": {
             "title": "Kalibrieren: Zusammenfassung",
-            "description": "Gemessene Einstellungen – Bildmethode: {impl}; Papierbreite: {width_pixels} px; Zeichen pro Zeile: {line_width}; Zeichenkodierung: {codepage}. „Speichern“ übernimmt diese in die Druckeroptionen (nicht gemessene Einstellungen bleiben unverändert). Gib optional vorher dein Druckermodell an – der nächste Bildschirm und eine Benachrichtigung enthalten dann einen Link zum Teilen, um diesen Drucker in die escpos-printer-db aufzunehmen.",
+            "description": "Gemessene Einstellungen – Bildmethode: {impl}; Papierbreite: {width_pixels} px; Zeichen pro Zeile: {line_width}; Zeichenkodierung: {codepage}. „Save calibration“ übernimmt diese in die Druckeroptionen (nicht gemessene Einstellungen bleiben unverändert). Gib optional vorher dein Druckermodell an – der nächste Bildschirm und eine Benachrichtigung enthalten dann einen Link zum Teilen, um diesen Drucker in die escpos-printer-db aufzunehmen.",
             "data": {
               "model": "Druckermodell (optional, für den Link zum Teilen)",
               "action": "Aktion"
@@ -643,7 +643,7 @@
           }
         },
         "error": {
-          "line_width_missing": "Gib die Zeichenanzahl der ersten Zeile ein (16–96) oder wähle „Diesen Schritt überspringen“.",
+          "line_width_missing": "Gib die Zeichenanzahl der ersten Zeile ein (16–96) oder wähle „Skip this step“.",
           "line_width_exceeds_width": "Das sind mehr Zeichen, als auf die gewählte druckbare Breite passen. Zähle nur die erste gedruckte Zeile: die letzte Zahl darin plus die Punkte danach.",
           "calibration_print_failed": "Das Drucken der Testseite ist fehlgeschlagen. Prüfe den Drucker und versuche es erneut."
         },

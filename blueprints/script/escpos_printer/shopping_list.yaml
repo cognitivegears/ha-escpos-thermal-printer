@@ -28,7 +28,9 @@ blueprint:
         text: {}
     show_descriptions:
       name: Print descriptions
-      description: Print the item description (if any) indented below the item.
+      description: >
+        Print the item description (if any) indented below the item. A list
+        can have up to 200 rows, and each description line counts as one.
       default: false
       selector:
         boolean: {}
@@ -78,7 +80,7 @@ sequence:
             {% for line in desc.replace('\r', '').split('\n') %}
               {% set l = line.replace('|', '/').replace('\t', ' ') | trim %}
               {% if l %}
-                {% set ns.out = ns.out + [[desc_prefix ~ l]] %}
+                {% set ns.out = ns.out + [[(desc_prefix ~ l)[:1000]]] %}
               {% endif %}
             {% endfor %}
           {% endif %}

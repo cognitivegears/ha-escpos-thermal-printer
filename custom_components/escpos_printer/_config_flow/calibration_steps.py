@@ -414,7 +414,8 @@ class CalibrationFlowMixin:
                         text="= CALIBRATE 3/4: COLUMNS =\n1st line: last number + dots\n",
                         feed=0,
                     )
-                    await page.print_text(text=build_ruler(96), feed=5, wrap=False)
+                    await page.print_text(text=build_ruler(96), feed=0, wrap=False)
+                    await self._print_step_trailer(page)
             except Exception as err:
                 _LOGGER.warning("Calibration ruler step failed: %s", sanitize_log_message(str(err)))
                 errors["base"] = "calibration_print_failed"

@@ -536,6 +536,12 @@ async def test_ruler_step_prints_once_and_shows_form(hass):  # type: ignore[no-u
     # wrap=False + 96 cols: the ruler measures the true printable width
     # instead of always breaking at the previously configured line_width.
     assert ruler_calls[0].kwargs.get("wrap") is False
+    # The image mode, width and ruler pages are each fed and cut.
+    assert [c.args for c in adapter.page_cut_and_feed.await_args_list] == [
+        ("partial", 5),
+        ("partial", 4),
+        ("partial", 5),
+    ]
     assert len(ruler_calls[0].kwargs["text"]) == 96
 
 
