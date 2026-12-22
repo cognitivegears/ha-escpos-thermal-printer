@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Add BLE raster printing with Crafts&Co 4777 and Fichero 3561 and D11s profiles
+- Print to Bluetooth LE pocket and label printers, through a local Bluetooth
+  adapter or a connectable Bluetooth proxy. Add the integration and choose
+  **Bluetooth Low Energy (BLE)**. See
+  [Bluetooth LE setup](docs/bluetooth.md#bluetooth-low-energy-ble).
+- Only the Crafts&Co Fichero Mini Pocket Printer (4777, firmware V3.20) profile
+  is confirmed on hardware. The Fichero D11s and Fichero 3561 profiles are not
+  yet confirmed. Please send test reports to [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
 - NetumScan NS-8360L and Posiflex PP-6900 are now recognized in the printer
   model dropdown, aliased to the TM-T20II and TM-T88V profiles, from users'
   calibration reports (#174, #208). CP1252 didn't print correctly on the

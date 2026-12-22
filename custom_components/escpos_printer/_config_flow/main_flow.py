@@ -8,6 +8,11 @@ from typing import Any
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import callback
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 import probatio as vol
 
 from ..const import (
@@ -87,14 +92,18 @@ class EscposConfigFlow(
 
         data_schema = vol.Schema(
             {
-                vol.Required(CONF_CONNECTION_TYPE, default=CONNECTION_TYPE_NETWORK): vol.In(
-                    {
-                        CONNECTION_TYPE_NETWORK: "Network (TCP/IP)",
-                        CONNECTION_TYPE_USB: "USB (Direct)",
-                        CONNECTION_TYPE_BLUETOOTH: "Bluetooth (RFCOMM)",
-                        _BLE_CHOICE: "Bluetooth Low Energy (BLE)",
-                        CONNECTION_TYPE_SERIAL: "Serial (UART/RS-232)",
-                    }
+                vol.Required(CONF_CONNECTION_TYPE, default=CONNECTION_TYPE_NETWORK): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            CONNECTION_TYPE_NETWORK,
+                            CONNECTION_TYPE_USB,
+                            CONNECTION_TYPE_BLUETOOTH,
+                            _BLE_CHOICE,
+                            CONNECTION_TYPE_SERIAL,
+                        ],
+                        mode=SelectSelectorMode.DROPDOWN,
+                        translation_key="connection_type",
+                    )
                 ),
             }
         )

@@ -33,7 +33,7 @@ class TestConnectionTypeStep:
         connection_type_schema = result["data_schema"].schema[
             next(k for k in result["data_schema"].schema if k == CONF_CONNECTION_TYPE)
         ]
-        assert "serial" in connection_type_schema.container
+        assert "serial" in connection_type_schema.config["options"]
 
     @pytest.mark.asyncio
     async def test_user_step_routes_serial(self, hass):

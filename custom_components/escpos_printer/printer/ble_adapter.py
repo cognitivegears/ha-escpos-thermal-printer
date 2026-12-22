@@ -18,7 +18,12 @@ from ..const import DOMAIN
 from ..security import MAX_PROCESSED_HEIGHT, sanitize_log_message
 from ..text_effects.font_render import render_text_image
 from .base_adapter import EscposPrinterAdapterBase
-from .ble_transport import BLE_ERRORS, BlePrinterMismatchError, open_ble_printer
+from .ble_transport import (
+    BLE_ERRORS,
+    BleNotVisibleError,
+    BlePrinterMismatchError,
+    open_ble_printer,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -234,8 +239,11 @@ class BlePrinterAdapter(EscposPrinterAdapterBase):
                 now = dt_util.utcnow()
                 self._last_check = self._last_error = now
                 self._last_error_reason = sanitize_log_message(str(err)) or "BLE connection failed"
-                self._notify_status_change(False)
+                # Right after a restart no scanner may have heard the printer yet.
+                if self._last_ok is not None or not isinstance(err, BleNotVisibleError):
+                    self._notify_status_change(False)
             else:
+                self._last_error_reason = None
                 await self._mark_success()
 
     async def _apply_cut_and_feed(
@@ -264,7 +272,14 @@ class BlePrinterAdapter(EscposPrinterAdapterBase):
                     )
             except (HomeAssistantError, *BLE_ERRORS, BlePrinterMismatchError) as err:
                 _LOGGER.debug("BLE printing failed: %s", sanitize_log_message(str(err)))
-                await super()._release_printer(hass, printer, owned=owned, failed=True)
+                # A refusal or wrong profile comes from a printer that answered.
+                await super()._release_printer(
+                    hass,
+                    printer,
+                    owned=owned,
+                    failed=True,
+                    notify_status=not isinstance(err, HomeAssistantError | BlePrinterMismatchError),
+                )
                 if isinstance(err, HomeAssistantError):
                     raise
                 raise HomeAssistantError(

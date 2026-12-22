@@ -15,7 +15,6 @@ from zlib import compress
 from bleak.backends.characteristic import BleakGATTCharacteristic
 from bleak.exc import BleakError
 from bleak.uuids import normalize_uuid_str
-from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 from homeassistant.exceptions import HomeAssistantError
 
 from ..capabilities.ble_profiles import (
@@ -26,6 +25,7 @@ from ..capabilities.ble_profiles import (
 from ..const import DOMAIN
 
 if TYPE_CHECKING:
+    from bleak_retry_connector import BleakClientWithServiceCache
     from homeassistant.core import HomeAssistant
 
     from ..capabilities.ble_profiles import BlePrinterProfile
@@ -94,14 +94,18 @@ def advertised_name(info: Any, fallback: str = "") -> str:
     """
     name = str(getattr(info, "name", "") or fallback)
     address = str(getattr(info, "address", ""))
-    if name and name.upper() != address.upper():
-        return _clean_name(name) or name
+    if name.upper() != address.upper() and (cleaned := _clean_name(name)):
+        return cleaned
     raw = getattr(info, "raw", None)
     if isinstance(raw, bytes | bytearray) and (
         recovered := _name_from_raw_advertisement(bytes(raw))
     ):
         return recovered
-    return name
+    return address
+
+
+class BleNotVisibleError(BleakError):
+    """No connectable scanner has seen the address."""
 
 
 class BlePrinterMismatchError(Exception):
@@ -301,12 +305,18 @@ async def open_ble_printer(
     hass: HomeAssistant, mac: str, timeout: float, profile: BlePrinterProfile | None = None
 ) -> AsyncIterator[BlePrinterLink]:
     """Connect through Home Assistant's active adapter or Bluetooth proxy."""
+    # Imported late: HA swaps in its proxy-aware client when Bluetooth starts.
+    from bleak_retry_connector import (  # noqa: PLC0415
+        BleakClientWithServiceCache,
+        establish_connection,
+    )
+
     bluetooth = bluetooth_api(hass)
     device = (
         bluetooth.async_ble_device_from_address(hass, mac, connectable=True) if bluetooth else None
     )
     if device is None:
-        raise BleakError("BLE printer is not visible to a connectable scanner")
+        raise BleNotVisibleError("BLE printer is not visible to a connectable scanner")
     info = bluetooth.async_last_service_info(hass, mac, connectable=True) if bluetooth else None
     printer_name = advertised_name(info, device.name) if info else device.name
     async with asyncio.timeout(timeout):

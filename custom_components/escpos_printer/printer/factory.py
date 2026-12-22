@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from .base_adapter import EscposPrinterAdapterBase
-from .ble_adapter import BlePrinterAdapter
 from .bluetooth_adapter import BluetoothPrinterAdapter
 from .config import (
     BluetoothPrinterConfig,
@@ -22,6 +21,9 @@ def create_printer_adapter(config: PrinterConfigTypes) -> EscposPrinterAdapterBa
         return UsbPrinterAdapter(config)
     if isinstance(config, BluetoothPrinterConfig):
         if config.ble_profile is not None:
+            # Imported here so a missing bleak only breaks BLE printers.
+            from .ble_adapter import BlePrinterAdapter  # noqa: PLC0415
+
             return BlePrinterAdapter(config, config.ble_profile)
         return BluetoothPrinterAdapter(config)
     if isinstance(config, SerialPrinterConfig):

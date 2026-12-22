@@ -98,7 +98,7 @@ async def test_d11s_prints_one_full_label_on_the_preferred_uart(hass):
     raster = b"\x1dv0\x00\x0c\x00\xf0\x00" + bytes(range(240)) * 12
     with (
         patch.object(ble_transport, "bluetooth_api", return_value=api),
-        patch.object(ble_transport, "establish_connection", return_value=client),
+        patch("bleak_retry_connector.establish_connection", return_value=client),
         patch.object(ble_transport, "_PRINT_TIMEOUT", 1),
     ):
         async with ble_transport.open_ble_printer(hass, "C9:48:00:00:00:01", 1, profile) as link:
