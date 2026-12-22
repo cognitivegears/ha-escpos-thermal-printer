@@ -98,20 +98,38 @@ def classify_bluez_error(error_type: str | None) -> str:
     return _BLUEZ_ERROR_TO_CODE.get(error_type or "", PAIR_ERROR_FAILED)
 
 
-def _find_object_path(
-    managed: dict[str, Any], interface: str, mac: str | None = None
-) -> str | None:
-    """Return the first object path exposing ``interface`` (optionally for ``mac``)."""
+def _find_object_path(managed: dict[str, Any], interface: str, mac: str) -> str | None:
+    """Return the first object path exposing ``interface`` for ``mac``."""
     for path, ifaces in managed.items():
         props = ifaces.get(interface)
         if props is None:
             continue
-        if mac is None:
-            return str(path)
         address = props.get("Address")
         if address is not None and str(getattr(address, "value", "")).upper() == mac:
             return str(path)
     return None
+
+
+def _find_adapter(managed: dict[str, Any]) -> str | None:
+    """Return a powered adapter's object path, else the first adapter's."""
+    adapters = [str(path) for path, ifaces in managed.items() if ADAPTER_IFACE in ifaces]
+    powered = [path for path in adapters if _is_powered(managed, path) is True]
+    return next(iter(powered or adapters), None)
+
+
+def _is_powered(managed: dict[str, Any], path: str) -> bool | None:
+    powered = managed[path][ADAPTER_IFACE].get("Powered")
+    return None if powered is None else bool(powered.value)
+
+
+def _find_device_path(managed: dict[str, Any], mac: str) -> str | None:
+    """Return ``mac``'s object path, preferring the one under the adapter in use."""
+    adapter = _find_adapter(managed)
+    if adapter is not None:
+        under = {path: ifaces for path, ifaces in managed.items() if path.startswith(f"{adapter}/")}
+        if path := _find_object_path(under, DEVICE_IFACE, mac):
+            return path
+    return _find_object_path(managed, DEVICE_IFACE, mac)
 
 
 def _is_paired(managed: dict[str, Any], path: str) -> bool:
@@ -137,7 +155,7 @@ async def discover_bluetooth_devices(
         return []
     try:
         managed = await _get_managed_objects(bus)
-        adapter_path = _find_object_path(managed or {}, ADAPTER_IFACE)
+        adapter_path = _find_adapter(managed or {})
         if adapter_path is None:
             _LOGGER.info("No Bluetooth adapter found; skipping discovery scan")
             return []
@@ -155,7 +173,9 @@ async def discover_bluetooth_devices(
     # bluez keeps every device it has ever seen, including LE advertisers that
     # Home Assistant's Bluetooth scan found. Only Classic devices report a
     # class, so unpaired devices without one cannot be paired for RFCOMM.
+    known = len(devices)
     devices = [device for device in devices if device["paired"] or device["class"] is not None]
+    _LOGGER.debug("Dropped %d unpaired devices without a Class", known - len(devices))
     devices.sort(key=lambda d: (not d["paired"], -(d["rssi"] if d["rssi"] is not None else -999)))
     return devices
 
@@ -200,7 +220,8 @@ async def pair_bluetooth_device(
         )
     except Exception as exc:
         _LOGGER.info("Bluetooth pairing with %s failed unexpectedly: %s", normalized, exc)
-        return PairingResult(False, PAIR_ERROR_FAILED)
+        # A D-Bus error such as NotReady from the rediscovery keeps its own code.
+        return PairingResult(False, classify_bluez_error(getattr(exc, "type", None)))
     finally:
         with contextlib.suppress(Exception):
             bus.disconnect()
@@ -211,6 +232,9 @@ async def _pair_with_agent(
 ) -> PairingResult:
     managed, device_path = await _find_device(bus, mac)
     if device_path is None:
+        adapter_path = _find_adapter(managed)
+        if adapter_path is None or _is_powered(managed, adapter_path) is False:
+            return PairingResult(False, PAIR_ERROR_UNAVAILABLE)
         return PairingResult(False, PAIR_ERROR_NOT_FOUND)
 
     device = await _proxy_interface(bus, device_path, DEVICE_IFACE)
@@ -230,15 +254,15 @@ async def _pair_with_agent(
 async def _find_device(bus: Any, mac: str) -> tuple[dict[str, Any], str | None]:
     """Look ``mac`` up in bluez's tree, running a short inquiry if it is missing."""
     managed = await _get_managed_objects(bus) or {}
-    device_path = _find_object_path(managed, DEVICE_IFACE, mac)
+    device_path = _find_device_path(managed, mac)
     if device_path is not None:
         return managed, device_path
-    adapter_path = _find_object_path(managed, ADAPTER_IFACE)
-    if adapter_path is None:
+    adapter_path = _find_adapter(managed)
+    if adapter_path is None or _is_powered(managed, adapter_path) is False:
         return managed, None
     await _run_inquiry(bus, adapter_path, REDISCOVER_SECONDS)
     managed = await _get_managed_objects(bus) or {}
-    return managed, _find_object_path(managed, DEVICE_IFACE, mac)
+    return managed, _find_device_path(managed, mac)
 
 
 async def _pair_with_pins(
@@ -251,11 +275,16 @@ async def _pair_with_pins(
     await manager.call_register_agent(AGENT_PATH, AGENT_CAPABILITY)
     try:
         result = PairingResult(False, PAIR_ERROR_FAILED)
+        pin_refused = False
         for candidate in pins:
             agent.pin = candidate
             result = await _call_pair(device, timeout)
             if result.success or result.error != PAIR_ERROR_AUTH_FAILED:
                 break
+            pin_refused = True
+        # Some printers reject the next attempt after a wrong PIN; still ask for one.
+        if pin_refused and result.error == PAIR_ERROR_AUTH_REJECTED:
+            return PairingResult(False, PAIR_ERROR_AUTH_FAILED)
         return result
     finally:
         with contextlib.suppress(Exception):

@@ -289,6 +289,9 @@ class BluetoothFlowMixin:
         except Exception:
             _LOGGER.exception("Bluetooth discovery scan crashed")
             devices = []
+        # Nothing new to pair: say so, or the unchanged picker looks like a no-op.
+        if self._paired_bt_devices and all(d.get("paired", True) for d in devices):
+            self._pending_bt_errors = {"base": "bt_scan_empty"}
         if devices:
             self._paired_bt_devices = devices
             self._show_all_bt_devices = False

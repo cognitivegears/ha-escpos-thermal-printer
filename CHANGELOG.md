@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Scan for and pair Bluetooth Classic printers in setup
+- Scan for and pair Bluetooth Classic printers from the setup dialog, with no
+  terminal commands. This needs access to the host's D-Bus (`/run/dbus`);
+  without it, pair the printer on the host and enter its MAC address.
 - **Configurable max image height.** A new per-printer option, **Max image
   height**, replaces the fixed 8192-row cap on processed images (range
   1024–65536, default 8192, so nothing changes unless you set it). The

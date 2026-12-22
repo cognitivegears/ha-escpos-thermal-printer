@@ -235,14 +235,15 @@ def _build_bt_device_choices(
     return choices
 
 
-_MARKDOWN_SPECIALS = str.maketrans(dict.fromkeys("[]()<>*_`\\|#~!", " "))
+_MARKDOWN_SPECIALS = str.maketrans(dict.fromkeys("[]()<>*_`\\|#~!:/@.", " "))
 
 
 def markdown_safe_name(name: str, limit: int = 64) -> str:
     """Make a device's advertised name safe for a markdown placeholder.
 
     Nearby unpaired devices choose their own name, and the setup dialogs
-    render markdown, so control characters and markup are replaced.
+    render markdown, so control characters, markup and the punctuation that
+    turns a URL or address into a link are replaced.
     """
     cleaned = "".join(char if char.isprintable() else " " for char in name)
     return " ".join(cleaned.translate(_MARKDOWN_SPECIALS).split())[:limit]
