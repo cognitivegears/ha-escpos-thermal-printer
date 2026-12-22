@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, patch
 from escpos.escpos import HW_BARCODE_NAMES, SW_BARCODE_NAMES
 from homeassistant.const import CONF_HOST, CONF_PORT
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 import yaml
 
 from custom_components.escpos_printer.const import DOMAIN

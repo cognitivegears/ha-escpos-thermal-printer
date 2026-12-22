@@ -12,7 +12,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT
 import probatio as vol
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer._config_flow.calibration import CODEPAGE_CANDIDATES
 from custom_components.escpos_printer.capabilities.loader import _get_capabilities
@@ -95,6 +95,7 @@ def _make_entry(
         data.update(data_extra)
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title=unique_id,
         data=data,
         options=options or {},

@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from homeassistant.const import CONF_HOST, CONF_PORT
 import probatio as vol
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer.const import (
     CONF_ALLOW_LOCAL_IMAGE_URLS,
@@ -24,6 +24,7 @@ async def test_options_flow_shows_menu_first(hass):  # type: ignore[no-untyped-d
     """Opening options shows a menu; "settings" leads to the regular form."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -50,6 +51,7 @@ async def test_options_flow_update(hass):  # type: ignore[no-untyped-def]
     """Test options flow allows updating settings."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -94,6 +96,7 @@ async def test_options_flow_allow_local_image_urls_roundtrips(hass):  # type: ig
     """The allow-local-image-URLs toggle defaults off and persists when set."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
@@ -139,6 +142,7 @@ async def test_duplicate_unique_id_aborts(hass):  # type: ignore[no-untyped-def]
     # Existing configured entry
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",

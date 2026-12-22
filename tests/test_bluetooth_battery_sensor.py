@@ -73,8 +73,7 @@ async def test_sensor_async_setup_entry_creates_for_bluetooth_with_mac():
 
 def test_battery_sensor_device_info_includes_title():
     sensor = BluetoothPrinterBatterySensor(_FakeEntry(title="Phomemo M02"), "AA:BB:CC:DD:EE:FF")
-    info = sensor.device_info
-    assert "Phomemo M02" in info["name"]
+    assert "Phomemo M02" in str(sensor.device_info)
 
 
 @pytest.mark.asyncio

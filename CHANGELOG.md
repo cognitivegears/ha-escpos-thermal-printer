@@ -9,10 +9,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- New `escpos_printer.reset` service and matching **Reset printer** device
+  action: re-initialises the printer (ESC @, python-escpos `hw("INIT")`),
+  clearing its input buffer and resetting text modes, line spacing, and
+  codepage selection. A cheap recovery path for a printer left in a wrong
+  mode by an interrupted job.
+- `print_qr` gains an opt-in `native` field (default `false`) that lets
+  the printer render the QR code itself (ESC/POS `GS ( k`) instead of
+  printing an image. Falls back to image rendering when the printer
+  profile declares no native QR support, or when python-escpos rejects the
+  request before any bytes are sent. Default output is unchanged.
+- `print_text`, `print_text_utf8`, and `print_message` gain a
+  `line_height` field: ESC/POS line spacing (`ESC 3 n`, 1/180-inch units,
+  0–255) for compact receipts. It's reset to the printer default right
+  after the text so it can't leak into a following print. Named
+  `line_height` because `print_text_image` already has a `line_spacing`
+  field with different (PIL multiplier) semantics.
+- The Online connectivity sensor now exposes `last_error_errno` (the OS
+  error number of a failed Bluetooth/serial connection open or status
+  check, already in diagnostics) as a state attribute. It is not set for
+  USB printers or for write failures.
 - NetumScan NS-8360L and Posiflex PP-6900 are now recognized in the printer
   model dropdown, aliased to the TM-T20II and TM-T88V profiles, from users'
   calibration reports (#174, #208). CP1252 didn't print correctly on the
   PP-6900; use CP858 there.
+
+### Changed
+
+- The notify entity accepts the extra keyword arguments that upcoming Home
+  Assistant releases add to `async_send_message`.
+- `qrcode` bumped from 8.2 to 8.3.1 and `wcwidth` from 0.9.5 to 0.9.6.
+- Dev/CI: mypy 2.5.0, ruff 0.17.8, diff-cover 11.0.5, and CodeQL action
+  4.39.7.
+- Dev/CI: tests now use Home Assistant's own `pytest-homeassistant` 2026.12.3
+  instead of `pytest-homeassistant-custom-component`, which no longer works
+  with current Home Assistant. Pillow, dbus-fast, serialx, and pytest dev pins
+  moved to match.
+- The last-image-print diagnostic sensor is now push-updated from the
+  adapter as each image print finishes or fails, instead of polling every
+  5 minutes.
+
+### Fixed
+
+- Printers with a USB serial number or a known MAC address no longer log a
+  `DeviceInfo` deprecation warning on Home Assistant 2026.12. The old code
+  would have stopped working in 2027.12.
 
 ## [1.3.0] - 2026-11-22
 

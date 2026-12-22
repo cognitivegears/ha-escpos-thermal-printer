@@ -80,7 +80,7 @@ _ALL_SERVICES = (
 @pytest.mark.parametrize("service_name", _ALL_SERVICES)
 async def test_every_service_has_schema(hass, service_name):  # type: ignore[no-untyped-def]
     """After setup, every action's `Service.schema` is non-None."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -732,6 +732,7 @@ _TARGETED_SERVICES = frozenset(
         "feed",
         "cut",
         "beep",
+        "reset",
         "calibration_print",
     }
 )
