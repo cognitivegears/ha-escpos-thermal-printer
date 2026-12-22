@@ -1,4 +1,7 @@
-"""Every translation must mirror ``strings.json``: same keys, same placeholders."""
+"""Translations may only use keys and placeholders that English has.
+
+Missing keys are fine: Home Assistant shows the English text for them.
+"""
 
 import json
 from pathlib import Path
@@ -32,18 +35,18 @@ def test_there_is_a_german_translation() -> None:
 
 
 @pytest.mark.parametrize("path", _OTHERS, ids=lambda p: p.stem)
-def test_translation_has_exactly_the_keys_of_english(path: Path) -> None:
+def test_translation_has_no_unknown_keys(path: Path) -> None:
     translated = _leaves(json.loads(path.read_text(encoding="utf-8")))
-    assert sorted(translated) == sorted(_ENGLISH)
+    assert sorted(translated.keys() - _ENGLISH.keys()) == []
 
 
 @pytest.mark.parametrize("path", _OTHERS, ids=lambda p: p.stem)
 def test_translation_keeps_every_placeholder(path: Path) -> None:
     translated = _leaves(json.loads(path.read_text(encoding="utf-8")))
-    for key, english in _ENGLISH.items():
-        assert sorted(_PLACEHOLDER.findall(translated[key])) == sorted(
-            _PLACEHOLDER.findall(english)
-        ), key
+    for key, text in translated.items():
+        assert sorted(_PLACEHOLDER.findall(text)) == sorted(_PLACEHOLDER.findall(_ENGLISH[key])), (
+            key
+        )
 
 
 @pytest.mark.parametrize("path", _OTHERS, ids=lambda p: p.stem)

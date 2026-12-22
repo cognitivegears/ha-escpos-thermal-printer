@@ -93,14 +93,14 @@
       },
       "bluetooth_select": {
         "title": "Bluetooth-Drucker einrichten",
-        "description": "Wähle einen gekoppelten Bluetooth-Drucker. Wenn dein Drucker fehlt, kopple ihn zuerst auf dem Host (unter HA OS über Einstellungen → System → Hardware, sonst mit `bluetoothctl pair AA:BB:CC:DD:EE:FF`) und versuche es erneut. Du kannst auch die MAC-Adresse manuell eingeben.",
+        "description": "Wähle einen Drucker aus der Liste. Geräte mit dem Zusatz „noch nicht gekoppelt“ werden beim Absenden automatisch gekoppelt. Dein Drucker fehlt? Versetze ihn in den Kopplungsmodus und wähle „Nach Geräten in der Nähe suchen“.",
         "data": {
           "bt_device": "Bluetooth-Gerät",
           "timeout": "Zeitüberschreitung (Sekunden)",
           "profile": "Druckerprofil"
         },
         "data_description": {
-          "bt_device": "Wähle deinen Drucker aus der Liste der gekoppelten Bluetooth-Geräte.",
+          "bt_device": "Wähle deinen Drucker. Mit „Nach Geräten in der Nähe suchen“ findest du Drucker, die mit diesem Host noch nicht gekoppelt sind.",
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
           "profile": "Wähle dein Druckermodell – oder „Generisch (kein Profil)“, falls es nicht aufgeführt ist; umgelabelte Modelle erscheinen als „(kompatibel)“."
         },
@@ -118,7 +118,7 @@
       },
       "bluetooth_manual": {
         "title": "Bluetooth manuell konfigurieren",
-        "description": "Gib die Bluetooth-MAC-Adresse deines bereits mit dem Host gekoppelten Druckers ein. Nutze unter HA OS Einstellungen → System → Hardware, sonst `bluetoothctl pair [MAC]` auf dem Host.",
+        "description": "Gib die Bluetooth-MAC-Adresse deines Druckers ein. Er muss bereits mit dem Host gekoppelt sein – um ihn stattdessen aus Home Assistant zu koppeln, gehe zurück und wähle „Nach Geräten in der Nähe suchen“.",
         "data": {
           "bt_mac": "MAC-Adresse",
           "rfcomm_channel": "RFCOMM-Kanal",
@@ -133,10 +133,12 @@
         }
       },
       "bluetooth_no_devices": {
-        "title": "Keine gekoppelten Bluetooth-Drucker gefunden",
-        "description": "Home Assistant findet keine gekoppelten Bluetooth-Drucker. Kopple den Drucker zuerst und öffne diesen Dialog erneut.\n\n**Home Assistant OS oder Supervised**: Öffne Einstellungen → Geräte & Dienste → Bluetooth, versetze den Drucker in den Kopplungsmodus und bestätige die Kopplung.\n\n**Home Assistant Core oder Container**: Kopple den Drucker in der Shell des Hosts:\n\n```\nbluetoothctl\n[bluetooth]# scan on\n[bluetooth]# pair AA:BB:CC:DD:EE:FF\n[bluetooth]# trust AA:BB:CC:DD:EE:FF\n```\n\nWenn BlueZ über D-Bus aus dem Container nicht erreichbar ist, nutze die **socat-Host-Brücke** aus der [Einrichtungsanleitung]({docs_url}). Wenn du die MAC-Adresse schon kennst, sende dieses Formular ab, um sie manuell einzugeben.",
-        "data": {},
-        "data_description": {}
+        "title": "Keine Bluetooth-Drucker gefunden",
+        "description": "Home Assistant sieht noch keinen gekoppelten Bluetooth-Drucker.\n\nSchalte den Drucker ein, versetze ihn in den Kopplungsmodus (meist durch langes Drücken der Ein-Taste, bis die LED blinkt) und lass Home Assistant danach suchen – der Drucker wird für dich gekoppelt.\n\nFindet die Suche nichts, ist bluez-D-Bus aus diesem Container womöglich nicht erreichbar (Rootless Docker, kein Mount von `/run/dbus`). Gib die MAC-Adresse dann von Hand ein oder nutze die **socat-Host-Brücke** aus der [Einrichtungsanleitung]({docs_url}).",
+        "menu_options": {
+          "bluetooth_scan": "Nach Druckern in der Nähe suchen",
+          "bluetooth_manual": "MAC-Adresse manuell eingeben"
+        }
       },
       "bluetooth_channel_retry": {
         "title": "Anderen RFCOMM-Kanal versuchen",
@@ -281,6 +283,32 @@
           "product_id": "USB-Produkt-ID. Verwende die mit 0x beginnende Hex-Schreibweise, z. B. 0x0E03. Eine einfache Dezimalzahl wird ebenfalls akzeptiert.",
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden."
         }
+      },
+      "bluetooth_le": {
+        "title": "Bluetooth-LE-Drucker",
+        "description": "Schalte den Drucker ein und trenne ihn von der Handy-App. Wähle das Druckerprofil und das Gerät aus der Liste. Aktualisiere die Liste, wenn der Drucker noch fehlt. Du kannst auch seine Bluetooth-Adresse eingeben.",
+        "data": {
+          "ble_profile": "Druckerprofil",
+          "bt_mac": "Gerät oder Bluetooth-Adresse"
+        }
+      },
+      "reconfigure_bluetooth_le": {
+        "title": "Bluetooth-LE-Drucker",
+        "description": "Schalte den Drucker ein und trenne ihn von der Handy-App. Wähle das Druckerprofil und das Gerät aus der Liste. Aktualisiere die Liste, wenn der Drucker noch fehlt. Du kannst auch seine Bluetooth-Adresse eingeben.",
+        "data": {
+          "ble_profile": "Druckerprofil",
+          "bt_mac": "Gerät oder Bluetooth-Adresse"
+        }
+      },
+      "bluetooth_pin": {
+        "title": "PIN des Druckers eingeben",
+        "description": "{name} hat die üblichen Standard-PINs (0000 und 1234) abgelehnt. Gib die PIN aus der Anleitung oder vom Aufkleber des Druckers ein.",
+        "data": {
+          "bt_pin": "PIN"
+        },
+        "data_description": {
+          "bt_pin": "Oft 0000, 1234, 1111 oder 8888."
+        }
       }
     },
     "error": {
@@ -312,7 +340,22 @@
       "serial_permission_denied": "Zugriff auf den seriellen Anschluss verweigert. Füge unter Linux den Home-Assistant-Benutzer zur Gruppe „dialout“ hinzu (sudo usermod -aG dialout homeassistant).",
       "serial_port_not_found": "Serieller Anschluss nicht gefunden. Prüfe, ob Pfad bzw. URL des Anschlusses stimmen.",
       "serial_port_busy": "Der serielle Anschluss ist belegt. Möglicherweise nutzt ihn ein anderer Prozess.",
-      "invalid_baudrate": "Ungültige Baudrate. Wähle eine der unterstützten Raten."
+      "invalid_baudrate": "Ungültige Baudrate. Wähle eine der unterstützten Raten.",
+      "ble_not_available": "Richte zuerst die Bluetooth-Integration von Home Assistant ein.",
+      "ble_not_found": "Kein verbindungsfähiger Bluetooth-Adapter oder Proxy sieht diese Adresse. Schalte den Drucker ein und aktualisiere die Liste.",
+      "ble_model_mismatch": "Das Gerät entspricht dem gewählten Druckerprofil nicht. Prüfe Modell und Bluetooth-Adresse.",
+      "ble_cannot_connect": "Der Drucker antwortet nicht. Schließe die Hersteller-App und versuche es in der Nähe des Bluetooth-Adapters erneut.",
+      "ble_use_4777_profile": "Wähle das Profil „Crafts&Co Fichero Mini Pocket Printer (4777)“ für diesen Drucker.",
+      "bt_pair_failed": "Das Koppeln ist fehlgeschlagen. Schalte den Drucker aus und wieder ein, versetze ihn in den Kopplungsmodus und versuche es erneut.",
+      "bt_pair_auth_failed": "Der Drucker hat die PIN abgelehnt.",
+      "bt_pair_rejected": "Der Drucker hat die Kopplungsanfrage abgelehnt.",
+      "bt_pair_timeout": "Zeitüberschreitung beim Koppeln. Stelle sicher, dass der Drucker eingeschaltet, im Kopplungsmodus und in der Nähe des Hosts ist.",
+      "bt_pair_unreachable": "Der Drucker ist nicht erreichbar. Ist er eingeschaltet, in Reichweite und nicht mit einem anderen Gerät verbunden?",
+      "bt_pair_busy": "Auf diesem Host läuft bereits eine andere Kopplung. Warte einen Moment und versuche es erneut.",
+      "bt_pair_not_found": "Der Drucker ist aus der Liste der Bluetooth-Geräte verschwunden. Suche erneut.",
+      "bt_pair_unavailable": "Der Bluetooth-Adapter ist nicht bereit. Prüfe, ob Bluetooth auf dem Host aktiviert ist.",
+      "bt_scan_empty": "Die Suche hat keine neuen Geräte gefunden. Prüfe, ob Bluetooth auf dem Host aktiviert ist, versetze den Drucker in den Kopplungsmodus und suche erneut.",
+      "bt_pin_invalid": "Gib eine PIN mit 1 bis 16 Zeichen ein (Buchstaben, Ziffern oder Sonderzeichen)."
     },
     "abort": {
       "already_configured": "Dieser Drucker ist bereits eingerichtet.",
@@ -322,6 +365,10 @@
       "invalid_usb_device": "Ungültige USB-Gerätekonfiguration. Hersteller-ID und Produkt-ID sind erforderlich.",
       "unique_id_mismatch": "Diese Verbindungsdaten gehören zu einem anderen Drucker als dem, der neu konfiguriert wird. Entferne die Integration und richte sie neu ein, wenn du zu einem anderen Drucker wechseln möchtest.",
       "reconfigure_successful": "Die Druckerverbindung wurde aktualisiert."
+    },
+    "progress": {
+      "bluetooth_scan": "Es wird nach Bluetooth-Druckern in der Nähe gesucht. Schalte deinen Drucker ein und versetze ihn in den Kopplungsmodus. Das dauert etwa 12 Sekunden.",
+      "bluetooth_pair": "Kopplung mit {name}. Das kann bis zu einer Minute dauern."
     },
     "create_entry": {
       "generic_profile": "Der Drucker wurde mit generischen Standardwerten hinzugefügt (kein Profil gewählt). Wenn der Druck nicht stimmt, etwa bei falscher Breite, verzerrten Bildern oder seltsamen Zeichen, öffne den Eintrag des Druckers unter Einstellungen > Geräte & Dienste, wähle **Konfigurieren** und dann **Drucker kalibrieren**, um die richtigen Einstellungen auf Papier auszumessen."
@@ -366,6 +413,7 @@
           "keepalive": "Dauerhafte Verbindung halten",
           "status_interval": "Statusabfrage-Intervall (Sekunden)",
           "allow_local_image_urls": "Lokale Bild-URLs erlauben",
+          "max_image_height": "Maximale Bildhöhe (Punkte)",
           "serial_write_chunk_size": "Blockgröße beim Schreiben (Bytes)",
           "serial_write_chunk_delay_ms": "Pause zwischen Blöcken (ms)"
         },
@@ -382,13 +430,14 @@
           "keepalive": "Hält die Verbindung zwischen Druckaufträgen offen (nur Netzwerkdrucker).",
           "status_interval": "Wie oft der Druckerstatus abgefragt wird (0 zum Deaktivieren).",
           "allow_local_image_urls": "Erlaubt print_image_url (und den übrigen Bilddiensten), URLs abzurufen, die auf private, LAN- oder Loopback-Adressen zeigen, und Nicht-Standard-Ports zu verwenden (z. B. eine lokale Kamera, ein Frigate-Proxy auf :5000 oder deine Home-Assistant-Instanz auf :8123). Standardmäßig aus. Cloud-Metadaten- und Link-Local-Adressen bleiben auch dann gesperrt.",
+          "max_image_height": "Längster einzelner Bilddruck in Punkten (Zeilen) nach dem Skalieren. Bei 203 dpi sind das etwa 8 Punkte pro mm: 8192 ≈ 1,02 m, 16384 ≈ 2,05 m. Höhere Bilder werden abgelehnt, damit nicht versehentlich viel Papier verbraucht wird. Bei Aktionen, die Bilder automatisch verkleinern (auto_resize), muss auto_resize ausgeschaltet sein, um ein hohes Bild in voller Größe zu drucken. Erlaubt sind 1024–65536, Standard ist 8192.",
           "serial_write_chunk_size": "Maximale Bytes pro Schreibaufruf. Setze 128 für serielle ESPHome-/ESP32-Proxys, um Pufferüberläufe zu vermeiden. 0 deaktiviert die Aufteilung.",
           "serial_write_chunk_delay_ms": "Pause zwischen aufeinanderfolgenden Blöcken (Millisekunden). Gibt dem Empfänger Zeit, seinen Puffer zu leeren. Gilt nur bei einer Blockgröße ungleich null."
         }
       },
       "calibrate_confirm": {
         "title": "Drucker kalibrieren",
-        "description": "Dieser Assistent druckt mehrere Testseiten, um die Bildmethode, Papierbreite, Zeichen pro Zeile und Zeichenkodierung deines Druckers zu ermitteln – insgesamt etwa 15–20 cm Papier. Lege vor dem Fortfahren Papier ein.",
+        "description": "Dieser Assistent druckt mehrere Testseiten, um die Bildmethode, Papierbreite, Zeichen pro Zeile und Zeichenkodierung deines Druckers zu ermitteln – insgesamt etwa 20–30 cm Papier. Lege vor dem Fortfahren Papier ein.",
         "data": {
           "action": "Aktion"
         }
@@ -462,6 +511,21 @@
         "data_description": {
           "custom_line_width": "Anzahl der Zeichen, die in eine Zeile passen."
         }
+      },
+      "ble_settings": {
+        "title": "Bluetooth-LE-Druckereinstellungen",
+        "data": {
+          "timeout": "Zeitüberschreitung (Sekunden)",
+          "default_align": "Standardausrichtung",
+          "status_interval": "Statusabfrage-Intervall (Sekunden)",
+          "allow_local_image_urls": "Lokale Bild-URLs erlauben"
+        },
+        "data_description": {
+          "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
+          "default_align": "Standardausrichtung beim Drucken von Text.",
+          "status_interval": "Wie oft der Druckerstatus abgefragt wird (0 zum Deaktivieren).",
+          "allow_local_image_urls": "Erlaubt print_image_url (und den übrigen Bilddiensten), URLs abzurufen, die auf private, LAN- oder Loopback-Adressen zeigen, und Nicht-Standard-Ports zu verwenden (z. B. eine lokale Kamera, ein Frigate-Proxy auf :5000 oder deine Home-Assistant-Instanz auf :8123). Standardmäßig aus. Cloud-Metadaten- und Link-Local-Adressen bleiben auch dann gesperrt."
+        }
       }
     }
   },
@@ -474,7 +538,8 @@
       "print_barcode": "Barcode drucken",
       "feed": "Papier vorschieben",
       "cut": "Papier schneiden",
-      "beep": "Piepton"
+      "beep": "Piepton",
+      "reset": "Drucker zurücksetzen"
     }
   },
   "entity": {
@@ -531,7 +596,7 @@
         "step": {
           "calibrate_confirm": {
             "title": "„{name}“ kalibrieren",
-            "description": "Das optionale Kalibrierungswerkzeug druckt Testseiten, um Druckbreite und Zeichensatz für „{name}“ und sein Papier abzustimmen. Führe es jetzt aus oder ignoriere den Hinweis – das Drucken funktioniert auch ohne.\n\nDieser Assistent druckt mehrere Testseiten, um die Bildmethode, Papierbreite, Zeichen pro Zeile und Zeichenkodierung deines Druckers zu ermitteln – insgesamt etwa 15–20 cm Papier. Lege vor dem Fortfahren Papier ein.",
+            "description": "Das optionale Kalibrierungswerkzeug druckt Testseiten, um Druckbreite und Zeichensatz für „{name}“ und sein Papier abzustimmen. Führe es jetzt aus oder ignoriere den Hinweis – das Drucken funktioniert auch ohne.\n\nDieser Assistent druckt mehrere Testseiten, um die Bildmethode, Papierbreite, Zeichen pro Zeile und Zeichenkodierung deines Druckers zu ermitteln – insgesamt etwa 20–30 cm Papier. Lege vor dem Fortfahren Papier ein.",
             "data": {
               "action": "Aktion"
             }
@@ -693,6 +758,33 @@
     },
     "table_columns_exceed_width": {
       "message": "Spaltenbreiten plus Trennzeichen benötigen {needed} Zeichen, verfügbar sind aber nur {available} (Zeilenbreite des Druckers: {line_width}). Verringere die Spaltenbreiten oder total_width."
+    },
+    "printer_entry_unavailable": {
+      "message": "Der Drucker wird gerade geladen oder ist nicht verfügbar."
+    },
+    "ble_print_failed": {
+      "message": "Der BLE-Druckauftrag wurde nicht bestätigt."
+    },
+    "ble_printer_error": {
+      "message": "Prüfe Papier, Deckel und Temperatur des BLE-Druckers."
+    },
+    "ble_profile_missing": {
+      "message": "Das gespeicherte Bluetooth-LE-Druckerprofil fehlt."
+    },
+    "ble_unsupported": {
+      "message": "Diese Aktion ist für den Bluetooth-LE-Drucker nicht verfügbar."
+    },
+    "ble_image_too_wide": {
+      "message": "Das Druckbild ist breiter als {width} Pixel."
+    },
+    "ble_job_too_long": {
+      "message": "Der Druckauftrag ist länger als {rows} Pixel."
+    },
+    "ble_use_4777_profile": {
+      "message": "Wähle das Profil „Crafts&Co Fichero Mini Pocket Printer (4777)“ für diesen Drucker."
+    },
+    "ble_buffer_overrun": {
+      "message": "Der BLE-Drucker hat Daten verworfen, weil sein Empfangspuffer voll war."
     }
   },
   "services": {
@@ -1507,6 +1599,10 @@
           "description": "Druckdichte (0–8). 5 ist am dunkelsten; höhere Werte gehen wieder zurück. Der Drucker behält den Wert, bis er geändert wird.",
           "name": "Dichte"
         },
+        "emoji": {
+          "description": "Wie Emoji gedruckt werden, wenn der UTF-8-Modus aktiv ist und kein Bild angehängt ist. `auto` druckt Zeilen mit Emoji als kleine Bilder (mit der mitgelieferten Noto-Emoji-Schrift) und alles andere als normalen Text. `strip` entfernt Emoji. `off` behält das alte Verhalten bei, bei dem jedes Emoji als `?` gedruckt wird. Emoji-Zeilen beachten Ausrichtung, Schrift und Größe, aber nicht Fett, Unterstrichen oder Invertiert.",
+          "name": "Emoji"
+        },
         "encoding": {
           "description": "Überschreibt die Codepage – ein python-escpos-Codepage-Name wie CP437 oder CP858 (kein Python-Codec-Name). Wird ignoriert, wenn der UTF-8-Modus aktiv ist.",
           "name": "Kodierung"
@@ -1587,6 +1683,10 @@
           "description": "Druck in Weiß auf Schwarz",
           "name": "Invertieren"
         },
+        "line_height": {
+          "description": "Zeilenabstand des Druckers für diesen Text, in Einheiten von 1/180 Zoll (0–255); üblich sind etwa 30 (1/6 Zoll). Kleinere Werte ergeben einen kompakteren Bon. Nach dem Text wird der Standardwert des Druckers wiederhergestellt, spätere Drucke sind also nicht betroffen. Soll der Wert auch für die letzte Zeile gelten, beende den Text mit einem Zeilenumbruch. Leer lassen für den Standardwert des Druckers.",
+          "name": "Zeilenhöhe"
+        },
         "message": {
           "description": "Der zu druckende Text",
           "name": "Nachricht"
@@ -1646,6 +1746,10 @@
         "feed": {
           "description": "Anzahl der Zeilen, die nach dem Drucken vorgeschoben werden",
           "name": "Vorschubzeilen"
+        },
+        "native": {
+          "description": "Der Drucker erzeugt den QR-Code selbst (ESC/POS GS ( k), statt ihn als Bild zu erhalten – das ist schneller und schärfer, wenn der Drucker es unterstützt. Meldet das Druckerprofil keine Unterstützung dafür, wird der Code als Bild gedruckt. Lass die Option aus, wenn QR-Codes als Zeichensalat oder gar nicht gedruckt werden.",
+          "name": "Vom Drucker erzeugen"
         },
         "size": {
           "description": "Größe des QR-Codes (1–16)",
@@ -1772,6 +1876,10 @@
         "invert": {
           "description": "Druck in Weiß auf Schwarz",
           "name": "Invertieren"
+        },
+        "line_height": {
+          "description": "Zeilenabstand des Druckers für diesen Text, in Einheiten von 1/180 Zoll (0–255); üblich sind etwa 30 (1/6 Zoll). Kleinere Werte ergeben einen kompakteren Bon. Nach dem Text wird der Standardwert des Druckers wiederhergestellt, spätere Drucke sind also nicht betroffen. Soll der Wert auch für die letzte Zeile gelten, beende den Text mit einem Zeilenumbruch. Leer lassen für den Standardwert des Druckers.",
+          "name": "Zeilenhöhe"
         },
         "text": {
           "description": "Der zu druckende Text",
@@ -1911,6 +2019,10 @@
           "description": "Druckdichte (0–8). 5 ist am dunkelsten; höhere Werte gehen wieder zurück. Der Drucker behält den Wert, bis er geändert wird.",
           "name": "Dichte"
         },
+        "emoji": {
+          "description": "Wie Emoji gedruckt werden. `auto` druckt Zeilen mit Emoji als kleine Bilder (mit der mitgelieferten Noto-Emoji-Schrift) und alles andere als normalen Text. `strip` entfernt Emoji. `off` behält das alte Verhalten bei, bei dem jedes Emoji als `?` gedruckt wird. Emoji-Zeilen beachten Ausrichtung, Schrift und Größe, aber nicht Fett, Unterstrichen oder Invertiert.",
+          "name": "Emoji"
+        },
         "feed": {
           "description": "Anzahl der Zeilen, die nach dem Drucken vorgeschoben werden",
           "name": "Vorschubzeilen"
@@ -1927,6 +2039,10 @@
           "description": "Druck in Weiß auf Schwarz",
           "name": "Invertieren"
         },
+        "line_height": {
+          "description": "Zeilenabstand des Druckers für diesen Text, in Einheiten von 1/180 Zoll (0–255); üblich sind etwa 30 (1/6 Zoll). Kleinere Werte ergeben einen kompakteren Bon. Nach dem Text wird der Standardwert des Druckers wiederhergestellt, spätere Drucke sind also nicht betroffen. Soll der Wert auch für die letzte Zeile gelten, beende den Text mit einem Zeilenumbruch. Leer lassen für den Standardwert des Druckers.",
+          "name": "Zeilenhöhe"
+        },
         "text": {
           "description": "Der zu druckende Text (UTF-8-Zeichen werden in eine druckerkompatible Kodierung umgewandelt)",
           "name": "Text"
@@ -1941,6 +2057,33 @@
         }
       },
       "name": "Text drucken (UTF-8)"
+    },
+    "reset": {
+      "description": "Initialisiert den Drucker neu (ESC @): leert den Eingabepuffer und setzt Textformatierung, Zeilenabstand und Zeichenkodierung auf die Einschaltwerte zurück. Hilft, wenn ein Drucker nach einem abgebrochenen Druck im falschen Modus hängt. Papier wird weder vorgeschoben noch geschnitten. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel werden alle eingerichteten Drucker zurückgesetzt (veralteter Rückfall).",
+      "fields": {
+        "broadcast": {
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "name": "Broadcast"
+        }
+      },
+      "name": "Drucker zurücksetzen"
+    }
+  },
+  "selector": {
+    "connection_type": {
+      "options": {
+        "network": "Netzwerk (TCP/IP)",
+        "usb": "USB (direkt)",
+        "bluetooth": "Bluetooth (RFCOMM)",
+        "bluetooth_le": "Bluetooth Low Energy (BLE)",
+        "serial": "Seriell (UART/RS-232)"
+      }
+    },
+    "ble_device": {
+      "options": {
+        "refresh": "Liste aktualisieren",
+        "show_all": "Alle Geräte anzeigen"
+      }
     }
   }
 }
