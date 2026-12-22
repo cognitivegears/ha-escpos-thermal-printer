@@ -111,7 +111,7 @@ def _make_entry(
     page = MagicMock()
     page.print_text = AsyncMock()
     page.print_image = AsyncMock()
-    page.feed = AsyncMock()
+    page.cut_and_feed = AsyncMock()
 
     @asynccontextmanager
     async def _batch_connection(hass):  # type: ignore[no-untyped-def]
@@ -120,7 +120,7 @@ def _make_entry(
     adapter.batch_connection = _batch_connection
     adapter.print_text = page.print_text
     adapter.print_image = page.print_image
-    adapter.page_feed = page.feed
+    adapter.page_cut_and_feed = page.cut_and_feed
     entry.runtime_data = SimpleNamespace(adapter=adapter)
     return entry, adapter
 
@@ -193,9 +193,18 @@ async def test_calibrate_confirm_start_advances_to_impl_step(hass):  # type: ign
 
     assert result["type"] == "form"
     assert result["step_id"] == "calibrate_impl"
-    # header + 3 labels (the trailing separator is a page feed, not text)
+    # header + 3 labels (the trailing feed and cut is not text)
     assert adapter.print_text.await_count == 4
-    assert adapter.page_feed.await_count == 1
+    adapter.page_cut_and_feed.assert_awaited_once_with("partial", 5)
+
+
+async def test_calibration_page_is_not_cut_without_a_cutter(hass):  # type: ignore[no-untyped-def]
+    """A profile without a cutter only gets the feed."""
+    entry, adapter = _make_entry(hass, data_extra={CONF_PROFILE: "POS-5890"})
+
+    await _open_calibrate(hass, entry)
+
+    adapter.page_cut_and_feed.assert_awaited_once_with("none", 5)
 
 
 async def test_calibrate_prints_impl_candidates_and_shows_form(hass):  # type: ignore[no-untyped-def]
@@ -208,7 +217,7 @@ async def test_calibrate_prints_impl_candidates_and_shows_form(hass):  # type: i
     assert result["step_id"] == "calibrate_impl"
     assert result.get("errors") in (None, {})
 
-    # header + 3 labels (the trailing separator is a page feed, not text)
+    # header + 3 labels (the trailing feed and cut is not text)
     assert adapter.print_text.await_count == 4
     texts = [call.kwargs["text"] for call in adapter.print_text.await_args_list]
     # First print is the on-paper title + instruction header.
@@ -235,7 +244,7 @@ async def test_impl_reprint_reprints_and_reshows_same_step(hass):  # type: ignor
 
     assert result2["type"] == "form"
     assert result2["step_id"] == "calibrate_impl"
-    # Two full passes: (header + 3 labels) x 2; trailers are page feeds
+    # Two full passes: (header + 3 labels) x 2; trailers are not text
     assert adapter.print_text.await_count == 8
     assert adapter.print_image.await_count == 6
 
@@ -713,7 +722,7 @@ async def test_codepage_reprint_reprints(hass, monkeypatch):  # type: ignore[no-
 
     assert result2["type"] == "form"
     assert result2["step_id"] == "calibrate_codepage"
-    # header + one line per candidate (the trailing separator is a page feed)
+    # header + one line per candidate (the trailing feed and cut is not text)
     assert adapter.print_text.await_count == before + len(DEFAULT_PROFILE_CANDIDATES) + 1
 
 
