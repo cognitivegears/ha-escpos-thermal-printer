@@ -12,7 +12,7 @@ from escpos.printer import Dummy as _RealDummy
 from homeassistant.const import CONF_HOST, CONF_PORT
 import probatio as vol
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer.const import CONF_PROFILE, DOMAIN
 from custom_components.escpos_printer.services.schemas import PRINT_QR_SCHEMA
