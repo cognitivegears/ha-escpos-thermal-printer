@@ -98,6 +98,8 @@ def test_resolve_alias() -> None:
     assert resolve_alias("Rongta RP850") == "RP820"
     assert resolve_alias("RP850") == "RP820"
     assert resolve_alias("POSX EVO Green") == "TM-T88V"
+    assert resolve_alias("PP-6900") == "TM-T88V"  # as the printer reports itself
+    assert resolve_alias("NetumScan NS-8360L") == "TM-T20II"
     assert resolve_alias("Posx evo green") == "TM-T88V"
     assert resolve_alias("Bixolon SRP-350III") == "TM-T88V"
     assert resolve_alias("Bixolon SRP-352III") == "TM-T20II"
