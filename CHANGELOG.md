@@ -26,8 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `line_height` because `print_text_image` already has a `line_spacing`
   field with different (PIL multiplier) semantics.
 - The Online connectivity sensor now exposes `last_error_errno` (the OS
-  error number of the last USB/Bluetooth/serial transport failure, already
-  in diagnostics) as a state attribute.
+  error number of a failed Bluetooth/serial connection open or status
+  check, already in diagnostics) as a state attribute. It is not set for
+  USB printers or for write failures.
 
 ### Changed
 

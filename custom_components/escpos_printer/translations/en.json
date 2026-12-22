@@ -1589,7 +1589,7 @@
           "name": "Invert"
         },
         "line_height": {
-          "description": "Printer line spacing for this text, in 1/180-inch units (0-255); about 30 is the usual default (1/6 inch). Lower values print a more compact receipt. Reset to the printer default after the text, so it doesn't affect later prints. Leave empty for the printer default.",
+          "description": "Printer line spacing for this text, in 1/180-inch units (0-255); about 30 is the usual default (1/6 inch). Lower values print a more compact receipt. Reset to the printer default after the text, so it doesn't affect later prints. To apply it to the last line too, end the text with a newline. Leave empty for the printer default.",
           "name": "Line Height"
         },
         "message": {
@@ -1783,7 +1783,7 @@
           "name": "Invert"
         },
         "line_height": {
-          "description": "Printer line spacing for this text, in 1/180-inch units (0-255); about 30 is the usual default (1/6 inch). Lower values print a more compact receipt. Reset to the printer default after the text, so it doesn't affect later prints. Leave empty for the printer default.",
+          "description": "Printer line spacing for this text, in 1/180-inch units (0-255); about 30 is the usual default (1/6 inch). Lower values print a more compact receipt. Reset to the printer default after the text, so it doesn't affect later prints. To apply it to the last line too, end the text with a newline. Leave empty for the printer default.",
           "name": "Line Height"
         },
         "text": {
@@ -1941,7 +1941,7 @@
           "name": "Invert"
         },
         "line_height": {
-          "description": "Printer line spacing for this text, in 1/180-inch units (0-255); about 30 is the usual default (1/6 inch). Lower values print a more compact receipt. Reset to the printer default after the text, so it doesn't affect later prints. Leave empty for the printer default.",
+          "description": "Printer line spacing for this text, in 1/180-inch units (0-255); about 30 is the usual default (1/6 inch). Lower values print a more compact receipt. Reset to the printer default after the text, so it doesn't affect later prints. To apply it to the last line too, end the text with a newline. Leave empty for the printer default.",
           "name": "Line Height"
         },
         "text": {

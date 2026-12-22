@@ -120,7 +120,8 @@ print_text_utf8:
         Printer line spacing for this text, in 1/180-inch units (0-255);
         about 30 is the usual default (1/6 inch). Lower values print a more
         compact receipt. Reset to the printer default after the text, so it
-        doesn't affect later prints. Leave empty for the printer default.
+        doesn't affect later prints. To apply it to the last line too, end
+        the text with a newline. Leave empty for the printer default.
       selector:
         number:
           min: 0
@@ -269,7 +270,8 @@ print_text:
         Printer line spacing for this text, in 1/180-inch units (0-255);
         about 30 is the usual default (1/6 inch). Lower values print a more
         compact receipt. Reset to the printer default after the text, so it
-        doesn't affect later prints. Leave empty for the printer default.
+        doesn't affect later prints. To apply it to the last line too, end
+        the text with a newline. Leave empty for the printer default.
       selector:
         number:
           min: 0
@@ -1964,7 +1966,8 @@ print_message:
         Printer line spacing for this text, in 1/180-inch units (0-255);
         about 30 is the usual default (1/6 inch). Lower values print a more
         compact receipt. Reset to the printer default after the text, so it
-        doesn't affect later prints. Leave empty for the printer default.
+        doesn't affect later prints. To apply it to the last line too, end
+        the text with a newline. Leave empty for the printer default.
       selector:
         number:
           min: 0

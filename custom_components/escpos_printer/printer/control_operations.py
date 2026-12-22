@@ -182,10 +182,13 @@ class ControlOperationsMixin:
             # only emits ESC t when the requested one differs. On a keepalive
             # connection the next job's charcode() would then skip the switch
             # and print non-ASCII text in the wrong codepage. Forget the
-            # tracked codepage so the next job re-selects it.
+            # tracked codepage so the next job re-selects it. An earlier
+            # charcode() also disabled auto-switching, which fails with no
+            # codepage, so re-enable that too.
             magic = getattr(printer, "magic", None)
             if magic is not None and hasattr(magic, "encoding"):
                 magic.encoding = None
+                magic.disabled = False
 
         async with self._lock:
             printer, owned = await self._acquire_printer_or_offline(hass)

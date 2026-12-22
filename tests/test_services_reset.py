@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+# Captured at import time, before conftest swaps in the fake escpos package.
+from escpos.printer import Dummy as _RealDummy
 from homeassistant.const import CONF_DEVICE_ID, CONF_HOST, CONF_PORT, CONF_TYPE
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -102,6 +104,23 @@ async def test_adapter_reset_forgets_tracked_codepage() -> None:
     await adapter.reset(_FakeHass())  # type: ignore[arg-type]
 
     assert printer.magic.encoding is None
+
+
+async def test_adapter_reset_allows_text_after_an_earlier_charcode() -> None:
+    """charcode() disables MagicEncode; forgetting only its codepage made the
+    next text() without one raise KeyError(None) on a kept-alive connection."""
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+    printer = _RealDummy()
+    printer.charcode("CP858")
+    printer.text("\u00e9")
+    adapter._connect = lambda: printer  # type: ignore[method-assign]
+
+    await adapter.reset(_FakeHass())  # type: ignore[arg-type]
+    printer.clear()
+    printer.text("hi")
+    printer.ln()
+
+    assert printer.output.endswith(b"hi\n")
 
 
 async def test_adapter_reset_tolerates_printer_without_magic_encoder() -> None:

@@ -188,7 +188,15 @@ async def _qr_under_lock(
             return None
         try:
             from escpos.printer import Dummy  # noqa: PLC0415
+            import qrcode  # noqa: PLC0415
 
+            # python-escpos's native path never checks capacity; the printer
+            # silently prints nothing for oversize data.
+            check = qrcode.QRCode(
+                error_correction=getattr(qrcode.constants, f"ERROR_CORRECT_{qec}")
+            )
+            check.add_data(data)
+            check.make(fit=True)
             buf = Dummy()
             buf.qr(data, size=qsize, ec=native_ec, native=True)
         except Exception as err:
@@ -201,13 +209,16 @@ async def _qr_under_lock(
         return out
 
     def _do_print(printer_obj: Any) -> None:
+        payload = _build_native() if native else None
+        if payload is not None:
+            # The image path starts with a newline inside qr(); do the same so
+            # alignment and the QR command don't arrive mid-line.
+            printer_obj.text("\n")
         if hasattr(printer_obj, "set"):
             printer_obj.set(align=align_m, normal_textsize=True, invert=False)
-        if native:
-            payload = _build_native()
-            if payload is not None:
-                printer_obj._raw(payload)
-                return
+        if payload is not None:
+            printer_obj._raw(payload)
+            return
         printer_obj.qr(data, size=qsize, ec=_map_qr_ec(qec))
 
     await hass.async_add_executor_job(_do_print, printer)

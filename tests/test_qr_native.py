@@ -130,3 +130,33 @@ async def test_print_qr_native_transport_failure_is_not_retried_as_image(hass: A
             DOMAIN, "print_qr", {"data": "hello", "native": True}, blocking=True
         )
     fake.qr.assert_not_called()
+
+
+async def test_print_qr_native_starts_on_a_new_line(hass: Any) -> None:
+    """The newline goes out before set(), so align/QR don't arrive mid-line."""
+    await _setup_entry(hass)
+    fake = MagicMock()
+    with patch("escpos.printer.Network", return_value=fake):
+        await hass.services.async_call(
+            DOMAIN, "print_qr", {"data": "hello", "native": True}, blocking=True
+        )
+    calls = [c[0] for c in fake.method_calls if c[0] in ("text", "set", "_raw")]
+    assert calls == ["text", "set", "_raw"]
+    fake.text.assert_called_once_with("\n")
+
+
+async def test_print_qr_native_falls_back_when_data_exceeds_capacity(hass: Any) -> None:
+    """python-escpos doesn't check capacity; the printer would print nothing."""
+    await _setup_entry(hass)
+    fake = MagicMock()
+    with patch("escpos.printer.Network", return_value=fake):
+        await hass.services.async_call(
+            DOMAIN,
+            "print_qr",
+            {"data": "a" * 2000, "native": True, "ec": "H"},
+            blocking=True,
+        )
+    fake.qr.assert_called_once()
+    # The image path adds its own newline inside qr().
+    fake.text.assert_not_called()
+    assert not any(p.startswith(_GS_PAREN_K) for p in _raw_payloads(fake))

@@ -240,7 +240,7 @@ The [calibration wizard](calibration.md) can usually diagnose and fix garbled im
 
 ## Debug logging
 
-The **Online** connectivity sensor's attributes carry the last failure without any logging: `last_error_reason`, plus `last_error_errno` for USB, Bluetooth, and serial printers — the OS error number of the last transport failure (for example 13 permission denied, 19 no such device, 16 busy, 5 I/O error). It's cleared on the next successful operation.
+The **Online** connectivity sensor's attributes carry the last failure without any logging: `last_error_reason`, plus `last_error_errno` for Bluetooth and serial printers: the OS error number from a failed connection open or status check (for example 13 permission denied, 19 no such device, 16 busy, 5 I/O error). It is not set for USB printers or for write failures. It's cleared on the next successful operation.
 
 Add to `configuration.yaml`:
 

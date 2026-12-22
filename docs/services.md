@@ -17,7 +17,7 @@ Print raw text using the configured codepage. No transcoding.
 | invert | boolean | White-on-black printing |
 | density | int | Print density level (0–8). 5 is darkest; values above 5 step back down. The printer keeps the value until changed |
 | font | string | `a` or `b`. Font B is smaller and fits more columns per line — raise the printer's configured line width to use the extra columns |
-| line_height | int | Printer line spacing (ESC/POS `ESC 3`) for this text, in 1/180-inch units (0–255). About 30 is the usual default (1/6 inch); lower values print a more compact receipt. Reset to the printer default after the text, so it never carries over to the next print. Omit for the printer default. Not the same as `print_text_image`'s `line_spacing` multiplier |
+| line_height | int | Printer line spacing (ESC/POS `ESC 3`) for this text, in 1/180-inch units (0–255). About 30 is the usual default (1/6 inch); lower values print a more compact receipt. Reset to the printer default after the text, so it never carries over to the next print. End the text with a newline for it to apply to the last line. Omit for the printer default. Not the same as `print_text_image`'s `line_spacing` multiplier |
 | encoding | string | Codepage override: a python-escpos codepage name such as `CP437`/`CP858` (not a Python codec name) |
 | cut | string | `none`, `partial`, `full` |
 | feed | int | Lines to feed (0–50) |
