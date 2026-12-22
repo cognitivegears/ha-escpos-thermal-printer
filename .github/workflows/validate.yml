@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # CI-M1: test against the PHCC-pinned HA AND HA `master` so we
+        # CI-M1: test against the pytest-homeassistant-pinned HA AND HA `master` so we
         # get a 1-week heads-up before a HA release breaks us. `master`
         # runs are non-blocking (continue-on-error) since HA's main
         # branch is allowed to break without affecting PR mergeability.

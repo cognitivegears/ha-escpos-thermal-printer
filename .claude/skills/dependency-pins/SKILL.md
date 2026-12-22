@@ -5,7 +5,7 @@ description: Use when bumping any dependency, upgrading the HA test harness (pyt
 
 # HA-constrained dependency pins
 
-- **The test harness is `pytest-homeassistant`**, published from the HA core repo with the same version number as the HA release it pins (first release 2026.11.3). It replaced `pytest-homeassistant-custom-component`, which stopped at HA 2026.10.4. To test HA 2026.9 or 2026.10, install the old package in a separate environment and rename the `pytest_homeassistant` imports.
+- **The test harness is `pytest-homeassistant`**, published from the HA core repo with the same version number as the HA release it pins (first release 2026.11.0). It replaced `pytest-homeassistant-custom-component`, which stopped at HA 2026.10.4. To test HA 2026.9 or 2026.10, install the old package in a separate environment, rename the `pytest_homeassistant` imports, and remove the `hass_config_dir` override in `tests/conftest.py`.
 
 - **`pytest` is pinned by `pytest-homeassistant`** (currently `pytest==9.2.0`). Dependabot is configured to ignore standalone `pytest` bumps (see `.github/dependabot.yml`). When upgrading the HA test harness (`pytest-homeassistant`), check whether the new version pins a different `pytest` and bump `pytest` in `pyproject.toml` to match. If upstream ever loosens the pin, remove the `pytest` ignore rule from `dependabot.yml`.
 - **`mypy` is no longer capped** — the old harness's `ast-serialize` pin is gone, so mypy resolves freely and Dependabot manages it again (the `mypy` ignore rule was removed from `dependabot.yml`). If a future harness release re-pins `ast-serialize`, re-add the ignore rule and cap mypy to the last version that resolves.
