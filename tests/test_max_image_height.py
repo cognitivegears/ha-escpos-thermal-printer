@@ -43,6 +43,7 @@ from custom_components.escpos_printer.text_effects import render_text_image
 def _entry(options: dict | None = None) -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
+        version=3,
         title="1.2.3.4:9100",
         data={
             CONF_HOST: "1.2.3.4",
