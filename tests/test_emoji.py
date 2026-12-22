@@ -392,3 +392,5 @@ def test_custom_font_keeps_its_own_emoji_glyphs():
     # DejaVu Sans has U+1F600 but not U+1F6AA.
     assert render("😀", font_path=path) != render("😀", font_name="dejavu_sans")
     assert render("🚪", font_path=path) == render("🚪", font_name="dejavu_sans")
+    keycap = "1\ufe0f\u20e3"
+    assert render(keycap, font_path=path) == render(keycap, font_name="dejavu_sans")
