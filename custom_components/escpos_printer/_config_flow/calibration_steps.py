@@ -29,7 +29,12 @@ from homeassistant.helpers.selector import (
 )
 import probatio as vol
 
-from ..capabilities import get_profile_codepages, resolve_profile_name, suggest_profile
+from ..capabilities import (
+    get_profile_codepages,
+    get_profile_cut_modes,
+    resolve_profile_name,
+    suggest_profile,
+)
 from ..const import (
     CONF_CODEPAGE,
     CONF_CONNECTION_TYPE,
@@ -196,9 +201,17 @@ class CalibrationFlowMixin:
             await page.print_text(text=f"= {title} =\n{instruction}\n", feed=0)
 
     async def _print_step_trailer(self, page: Any, feed: int = 5) -> None:
-        """Blank feed after a step's page so steps separate on the roll."""
+        """Feed past the tear bar and cut, so each page can be read right away.
+
+        No cut when the profile says the printer has no cutter. A partial
+        cut falls back to a full one on printers that only do that.
+        """
+        profile = self.config_entry.options.get(
+            CONF_PROFILE, self.config_entry.data.get(CONF_PROFILE)
+        )
         with contextlib.suppress(Exception):
-            await page.feed(feed)
+            modes = await self.hass.async_add_executor_job(get_profile_cut_modes, profile)
+            await page.cut_and_feed("partial" if len(modes) > 1 else "none", feed)
 
     async def _print_impl_candidates(self, adapter: Any) -> bool:
         """Print a labeled test page per image-implementation candidate.

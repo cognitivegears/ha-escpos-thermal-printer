@@ -61,6 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The calibration wizard now cuts the paper after each test page, so you can
+  read it without pulling it out by hand. Printers without a cutter still only
+  feed. (#234)
 - The notify entity accepts the extra keyword arguments that upcoming Home
   Assistant releases add to `async_send_message`.
 - `qrcode` bumped from 8.2 to 8.3.1 and `wcwidth` from 0.9.5 to 0.9.6.
