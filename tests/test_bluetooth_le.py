@@ -311,6 +311,7 @@ async def test_ble_batch_rasterizes_qr_barcode_and_styled_text(hass):  # type: i
         plain_text = link.print_job.await_args.args[1]
         await adapter.print_text(hass, text="Test", line_height=60)
         assert link.print_job.await_args.args[1] == plain_text
+        link.print_job.reset_mock()
         await adapter.print_barcode(hass, code="123456", bc="CODE128", width=2)
         assert any(link.print_job.await_args.args[1][8:])
         await adapter.feed(hass, lines=2)
