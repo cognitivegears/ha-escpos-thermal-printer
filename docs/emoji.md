@@ -33,7 +33,9 @@ If the printer profile reports no image support, `auto` behaves like `off`.
 
 The notify entity's `print_message` action takes the same `emoji` option. It applies whenever `utf8: true` is set and no image is attached.
 
-The whole text is checked (including the 10,000 character limit) and emoji lines are rendered before anything is sent to the printer. A long run of emoji lines is split into several images, so it prints at any size; if a line can't be rendered at all, the call fails with nothing printed.
+The whole text is checked (including the 10,000 character limit) and emoji lines are rendered before anything is sent to the printer. A long run of emoji lines is split into several images, so it prints at any size; if a line can't be rendered at all, the call fails with nothing printed. That mostly happens with one very long line at a large size, for example more than about 97 characters at width 8 and height 8 on a 384-dot printer. Add line breaks, use a smaller size, or set `emoji: off`.
+
+`line_height` applies to the normal text lines, not to the emoji images.
 
 ## Which emoji work
 
