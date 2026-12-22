@@ -1,8 +1,12 @@
 """Config flow and print-job regressions for Bluetooth LE."""
 
+import asyncio
 from contextlib import asynccontextmanager
 from hashlib import shake_256
+from pathlib import Path
 from struct import pack, unpack
+import subprocess
+import sys
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 from zlib import decompress
@@ -18,6 +22,7 @@ from custom_components.escpos_printer import _bluetooth_config
 from custom_components.escpos_printer._config_flow import ble_steps
 from custom_components.escpos_printer.capabilities.ble_profiles import (
     BlePrinterProfile,
+    craftsco_4777_variant,
     get_ble_profiles,
 )
 from custom_components.escpos_printer.const import CONF_CONNECTION_TYPE, DOMAIN
@@ -57,9 +62,9 @@ async def test_ble_config_flow_and_print_service(hass):  # type: ignore[no-untyp
         yield link
 
     with (
-        patch.object(ble_steps, "bluetooth_api", return_value=api),
+        patch.object(ble_transport, "bluetooth_api", return_value=api),
         patch.object(ble_steps, "get_ble_profiles", return_value={"pocket": _MODEL}),
-        patch.object(ble_steps, "open_ble_printer", open_link),
+        patch.object(ble_transport, "open_ble_printer", open_link),
         patch.object(ble_adapter, "open_ble_printer", open_link),
         patch("custom_components.escpos_printer.get_ble_profiles", return_value={"pocket": _MODEL}),
     ):
@@ -69,7 +74,7 @@ async def test_ble_config_flow_and_print_service(hass):  # type: ignore[no-untyp
             flow_id, {CONF_CONNECTION_TYPE: "bluetooth_le"}
         )
         assert flow["step_id"] == "bluetooth_le"
-        data = {"ble_profile": "pocket", "bt_mac": "__refresh__"}
+        data = {"ble_profile": "pocket", "bt_mac": "refresh"}
         refreshed = await hass.config_entries.flow.async_configure(flow_id, data)
         assert refreshed["step_id"] == "bluetooth_le"
         selector = refreshed["data_schema"].schema["bt_mac"]
@@ -112,7 +117,7 @@ async def test_ble_config_flow_and_print_service(hass):  # type: ignore[no-untyp
         )
         assert reconfigure["step_id"] == "reconfigure_bluetooth_le"
         refreshed = await hass.config_entries.flow.async_configure(
-            reconfigure["flow_id"], {**data, "bt_mac": "__refresh__"}
+            reconfigure["flow_id"], {**data, "bt_mac": "refresh"}
         )
         assert refreshed["step_id"] == "reconfigure_bluetooth_le"
         mac_key = next(key for key in refreshed["data_schema"].schema if key == "bt_mac")
@@ -231,7 +236,7 @@ async def test_gatt_connection_uses_matching_characteristics_and_disconnects(has
 
     with (
         patch.object(ble_transport, "bluetooth_api", return_value=api),
-        patch.object(ble_transport, "establish_connection", return_value=client) as connect,
+        patch("bleak_retry_connector.establish_connection", return_value=client) as connect,
     ):
         async with ble_transport.open_ble_printer(hass, _MAC, 1) as link:
             client.start_notify.assert_awaited_once_with(notifier, link.received)
@@ -323,7 +328,7 @@ async def test_ble_gatt_rejects_wrong_service_and_bad_status(hass):  # type: ign
     api.async_ble_device_from_address.return_value = SimpleNamespace(name="BLE printer")
     with (
         patch.object(ble_transport, "bluetooth_api", return_value=api),
-        patch.object(ble_transport, "establish_connection", return_value=client),
+        patch("bleak_retry_connector.establish_connection", return_value=client),
     ):
         with pytest.raises(ble_transport.BlePrinterMismatchError):
             await ble_transport.open_ble_printer(hass, _MAC, 1).__aenter__()
@@ -436,8 +441,8 @@ async def test_reconfigure_generic_entry_as_craftsco_4777(hass):  # type: ignore
         yield link
 
     with (
-        patch.object(ble_steps, "bluetooth_api", return_value=api),
-        patch.object(ble_steps, "open_ble_printer", open_link),
+        patch.object(ble_transport, "bluetooth_api", return_value=api),
+        patch.object(ble_transport, "open_ble_printer", open_link),
         patch.object(ble_adapter, "open_ble_printer", open_link),
     ):
         flow = await hass.config_entries.flow.async_init(
@@ -549,7 +554,6 @@ def _raw_advertisement(name: bytes) -> bytes:
 
 def test_a_name_with_invalid_bytes_is_recovered_from_the_raw_advertisement():
     """The 4777 appends bytes that are not text; the stack then reports the address."""
-    from custom_components.escpos_printer.capabilities.ble_profiles import craftsco_4777_variant
     from custom_components.escpos_printer.printer.ble_transport import advertised_name
 
     address = "5E:55:09:00:22:A0"
@@ -592,13 +596,11 @@ def test_junk_after_the_name_is_cut_off():
 
 @pytest.mark.parametrize("name", ["", " ", "5E:55:09:00:CF:8E", "5e:55:09:00:cf:8e"])
 def test_a_4777_without_a_usable_name_gets_the_common_firmware_variant(name):
-    from custom_components.escpos_printer.capabilities.ble_profiles import craftsco_4777_variant
 
     assert craftsco_4777_variant(name, "") == "compressed"
 
 
 def test_other_names_are_not_taken_for_a_4777():
-    from custom_components.escpos_printer.capabilities.ble_profiles import craftsco_4777_variant
 
     assert craftsco_4777_variant("Some Other Printer", "") is None
     assert craftsco_4777_variant("CRAFTS&CO_4777", "") == "aiyin"
@@ -614,7 +616,7 @@ def _choices(infos, show_all=False):
 
     api = SimpleNamespace(async_discovered_service_info=lambda hass, connectable: infos)
     flow = SimpleNamespace(hass=None, _ble_show_all=show_all)
-    with patch.object(ble_steps, "bluetooth_api", return_value=api):
+    with patch.object(ble_transport, "bluetooth_api", return_value=api):
         return [
             (choice["value"], choice["label"])
             for choice in BleFlowMixin._ble_choices(flow, get_ble_profiles())
@@ -640,17 +642,17 @@ def test_unrelated_devices_are_hidden_until_requested():
     assert [value for value, _ in shown] == [
         "C9:48:8A:61:41:B3",
         "AA:AA:AA:AA:AA:01",
-        "__show_all__",
-        "__refresh__",
+        "show_all",
+        "refresh",
     ]
     everything = [value for value, _ in _choices([printer, other, by_service], show_all=True)]
     assert "00:21:7E:57:A7:77" in everything
-    assert "__show_all__" not in everything
+    assert "show_all" not in everything
 
 
 def test_all_devices_show_when_none_looks_like_a_printer():
     values = [value for value, _ in _choices([_info("Soundbar", "00:21:7E:57:A7:77")])]
-    assert values == ["00:21:7E:57:A7:77", "__refresh__"]
+    assert values == ["00:21:7E:57:A7:77", "refresh"]
 
 
 def test_adapters_report_the_label_geometry_for_design_tools():
@@ -665,3 +667,144 @@ def test_adapters_report_the_label_geometry_for_design_tools():
     roll = adapter(BlePrinterProfile(name="Roll", width=384, dialect="lujiang"))
     assert (label.get_profile_pixel_width(), label.get_profile_label_height()) == (96, 240)
     assert (roll.get_profile_pixel_width(), roll.get_profile_label_height()) == (384, None)
+
+
+def test_integration_imports_without_bleak():
+    """A missing bleak must only break BLE, not every printer type."""
+    code = (
+        "import sys\n"
+        "sys.modules['bleak'] = sys.modules['bleak_retry_connector'] = None\n"
+        "import custom_components.escpos_printer\n"
+        "import custom_components.escpos_printer.printer\n"
+        "import custom_components.escpos_printer.config_flow\n"
+    )
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code],
+        cwd=Path(__file__).parent.parent,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def _visible_api():
+    api = Mock()
+    api.async_last_service_info.return_value = None
+    api.async_ble_device_from_address.return_value = SimpleNamespace(name="BLE printer")
+    return api
+
+
+async def test_client_class_swapped_in_after_import_is_used(hass):  # type: ignore[no-untyped-def]
+    """Home Assistant replaces the client class when its Bluetooth integration starts."""
+    swapped = type("ProxyClient", (), {})
+    client = AsyncMock()
+    client.services = []
+    with (
+        patch.object(ble_transport, "bluetooth_api", return_value=_visible_api()),
+        patch("bleak_retry_connector.BleakClientWithServiceCache", swapped),
+        patch("bleak_retry_connector.establish_connection", return_value=client) as connect,
+        pytest.raises(ble_transport.BlePrinterMismatchError),
+    ):
+        await ble_transport.open_ble_printer(hass, _MAC, 1).__aenter__()
+    assert connect.await_args.args[0] is swapped
+
+
+async def test_ble_connect_is_bounded_by_the_timeout(hass):  # type: ignore[no-untyped-def]
+    """A connection attempt that never returns is abandoned."""
+
+    async def hang(*args, **kwargs):
+        await asyncio.Event().wait()
+
+    with (
+        patch.object(ble_transport, "bluetooth_api", return_value=_visible_api()),
+        patch("bleak_retry_connector.establish_connection", hang),
+        pytest.raises(TimeoutError),
+    ):
+        async with asyncio.timeout(5):
+            await ble_transport.open_ble_printer(hass, _MAC, 0.01).__aenter__()
+
+
+def test_a_name_that_is_all_junk_falls_back_to_the_address():
+    info = SimpleNamespace(name="\x01junk", address=_MAC, raw=None)
+    assert ble_transport.advertised_name(info) == _MAC
+
+
+@pytest.mark.parametrize("model", ["D11s", "FICHERO_5836", "DP-D1"])
+def test_a_nameless_4777_rejects_models_of_other_profiles(model):
+    assert craftsco_4777_variant("", model) is None
+
+
+async def _adapter(hass):  # type: ignore[no-untyped-def]
+    config = await _bluetooth_config(
+        hass, SimpleNamespace(data={"bt_mac": _MAC, "ble_profile": "luckprinter_384"}), {}
+    )
+    return create_printer_adapter(config)
+
+
+def _link_opener(link=None, error=None):
+    @asynccontextmanager
+    async def open_link(*args):
+        if error:
+            raise error
+        yield link
+
+    return patch.object(ble_adapter, "open_ble_printer", open_link)
+
+
+@pytest.mark.parametrize(
+    ("error", "online"),
+    [
+        (HomeAssistantError("ble_printer_error"), True),
+        (ble_transport.BlePrinterMismatchError(), True),
+        (BleakError("connection lost"), False),
+        (TimeoutError(), False),
+    ],
+)
+async def test_only_connection_errors_mark_a_print_offline(hass, error, online):  # type: ignore[no-untyped-def]
+    """A printer that answered with a refusal is still reachable."""
+    adapter = await _adapter(hass)
+    link = AsyncMock()
+    with _link_opener(link):
+        await adapter._status_check(hass)
+        link.print_job.side_effect = error
+        with pytest.raises(HomeAssistantError):
+            await adapter.print_text(hass, text="Test print")
+    assert adapter.get_status() is online
+
+
+async def test_ble_status_check_offline_and_recovery(hass):  # type: ignore[no-untyped-def]
+    """A failed probe records why; a successful one clears it again."""
+    adapter = await _adapter(hass)
+    with _link_opener(error=BleakError("no answer")):
+        await adapter._status_check(hass)
+    assert adapter.get_status() is False
+    assert adapter.get_diagnostics()["last_error_reason"] == "no answer"
+    with _link_opener(AsyncMock()):
+        await adapter._status_check(hass)
+    assert adapter.get_status() is True
+    assert adapter.get_diagnostics()["last_error_reason"] is None
+
+
+async def test_ble_status_is_unknown_until_the_printer_has_been_seen(hass):  # type: ignore[no-untyped-def]
+    """Scanners may not have heard the printer yet right after a restart."""
+    adapter = await _adapter(hass)
+    unseen = _link_opener(error=ble_transport.BleNotVisibleError("not visible"))
+    with unseen:
+        await adapter._status_check(hass)
+    assert adapter.get_status() is None
+    with _link_opener(AsyncMock()):
+        await adapter._status_check(hass)
+    with _link_opener(error=ble_transport.BleNotVisibleError("not visible")):
+        await adapter._status_check(hass)
+    assert adapter.get_status() is False
+
+
+async def test_ble_status_check_is_skipped_while_printing(hass):  # type: ignore[no-untyped-def]
+    """The probe must not open a second connection during a job."""
+    adapter = await _adapter(hass)
+    with patch.object(ble_adapter, "open_ble_printer") as opened:
+        async with adapter._lock:
+            await adapter._status_check(hass)
+    opened.assert_not_called()
+    assert adapter.get_status() is None

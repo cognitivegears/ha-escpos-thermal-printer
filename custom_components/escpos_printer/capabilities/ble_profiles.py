@@ -37,7 +37,10 @@ def craftsco_4777_variant(name: str, model: str) -> CraftsCo4777Variant | None:
         return "lujiang"
     if advertised.startswith(_CRAFTSCO_4777_LEGACY):
         return "compressed"
-    if is_unknown_name(name):
+    if is_unknown_name(name) and not any(
+        profile.model_names and profile.matches_model(model)
+        for profile in get_ble_profiles().values()
+    ):
         # Some units advertise no usable name at all. Whoever picked the 4777
         # profile for such a printer most likely owns the common legacy model.
         return "compressed"

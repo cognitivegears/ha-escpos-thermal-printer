@@ -2,6 +2,10 @@
 
 ## Bluetooth Low Energy (BLE)
 
+Only the Crafts&Co 4777 (firmware V3.20) is confirmed on hardware. The Fichero
+D11s and Fichero 3561 profiles are not yet confirmed. If you try one, please
+report the result in [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
+
 1. Set up Home Assistant's [Bluetooth integration](https://www.home-assistant.io/integrations/bluetooth/)
    with a local adapter or a proxy that supports active connections.
 2. Switch on the printer and disconnect it from its mobile app.
@@ -29,7 +33,7 @@ setup and printing. On item 5836, `FF00` accepted data but sometimes lost
 rows or failed to acknowledge the end of a job. If the preferred pair
 is missing or unusable, discovery falls back to the other complete pairs.
 A timeout does not retry the print. Check the label before resending.
-The change still needs confirmation on hardware.
+This profile is not yet confirmed on hardware. Please report results in [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
 
 [Action product page](https://www.action.com/de-de/p/3212141/fichero-etikettendrucker/)
 · [D11s protocol reference](https://github.com/0xMH/fichero-printer/blob/main/docs/PROTOCOL.md)
@@ -59,8 +63,9 @@ the 4777 profile. The address and existing entities carry over.
 ### Fichero Mini Pocket Printer (3561)
 
 Choose **Fichero Mini Pocket Printer (3561)** for the 203 dpi model. This
-preset uses the 384-dot Lujiang raster mode for continuous paper. The
-integration profile is awaiting a hardware test. Check
+preset uses the 384-dot Lujiang raster mode for continuous paper. This
+profile is not yet confirmed on hardware. Please report results in
+[issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233). Check
 the model number on the printer or packaging before selecting the preset,
 since the 300 dpi Fichero pocket printer uses a different printhead.
 [Action's 3561 manual](https://asset.action.com/image/upload/v1730448470/Final/Documents/Quality%20Product%20Documents/handleiding_fichero_thermal_pocket_printer_set_1.pdf)

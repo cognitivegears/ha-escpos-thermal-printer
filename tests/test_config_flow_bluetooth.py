@@ -97,7 +97,7 @@ class TestConnectionTypeStep:
         connection_type_schema = result["data_schema"].schema[
             next(k for k in result["data_schema"].schema if k == CONF_CONNECTION_TYPE)
         ]
-        assert "bluetooth" in connection_type_schema.container
+        assert "bluetooth" in connection_type_schema.config["options"]
 
     @pytest.mark.asyncio
     async def test_user_step_routes_bluetooth(self, hass, mock_paired_devices):

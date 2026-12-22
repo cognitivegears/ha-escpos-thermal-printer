@@ -2034,5 +2034,22 @@
       },
       "name": "Reset Printer"
     }
+  },
+  "selector": {
+    "connection_type": {
+      "options": {
+        "network": "Network (TCP/IP)",
+        "usb": "USB (Direct)",
+        "bluetooth": "Bluetooth (RFCOMM)",
+        "bluetooth_le": "Bluetooth Low Energy (BLE)",
+        "serial": "Serial (UART/RS-232)"
+      }
+    },
+    "ble_device": {
+      "options": {
+        "refresh": "Refresh list",
+        "show_all": "Show all devices"
+      }
+    }
   }
 }

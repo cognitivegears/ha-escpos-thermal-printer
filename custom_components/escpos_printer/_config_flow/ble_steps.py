@@ -32,18 +32,11 @@ from ..const import (
     CONF_TIMEOUT,
     CONNECTION_TYPE_BLUETOOTH,
 )
-from ..printer.ble_transport import (
-    BLE_ERRORS,
-    BLE_PRINTER_SERVICES,
-    BlePrinterMismatchError,
-    advertised_name,
-    bluetooth_api,
-    open_ble_printer,
-)
 from .bluetooth_helpers import _generate_bt_unique_id, _normalize_bt_mac
 
-_REFRESH = "__refresh__"
-_SHOW_ALL = "__show_all__"
+# Also the translation keys under selector.ble_device in strings.json.
+_REFRESH = "refresh"
+_SHOW_ALL = "show_all"
 _BLE_TIMEOUT = 12.0
 
 
@@ -76,8 +69,12 @@ def _merge_siblings(
 
 def _looks_like_printer(name: str, info: Any, profiles: dict[str, BlePrinterProfile]) -> bool:
     """Whether the name or the advertised services point to a known BLE printer."""
+    from ..printer import ble_transport  # noqa: PLC0415
+
     return any(profile.matches_advertisement(name) for profile in profiles.values()) or (
-        not BLE_PRINTER_SERVICES.isdisjoint(uuid.lower() for uuid in info.service_uuids)
+        not ble_transport.BLE_PRINTER_SERVICES.isdisjoint(
+            uuid.lower() for uuid in info.service_uuids
+        )
     )
 
 
@@ -96,6 +93,8 @@ class BleFlowMixin:
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Offer discovered devices or a manually entered Bluetooth address."""
+        from ..printer import ble_transport  # noqa: PLC0415
+
         profiles = await self.hass.async_add_executor_job(get_ble_profiles)
         errors: dict[str, str] = {}
         if user_input is not None and user_input[CONF_BT_MAC] == _SHOW_ALL:
@@ -108,13 +107,17 @@ class BleFlowMixin:
         reconfigure = self.source == "reconfigure"  # type: ignore[attr-defined]
         defaults = self._get_reconfigure_entry().data if reconfigure else {}  # type: ignore[attr-defined]
         current = dict(user_input or defaults)
-        if user_input is None and reconfigure and (bluetooth := bluetooth_api(self.hass)):
+        if (
+            user_input is None
+            and reconfigure
+            and (bluetooth := ble_transport.bluetooth_api(self.hass))
+        ):
             info = bluetooth.async_last_service_info(
                 self.hass, current[CONF_BT_MAC], connectable=True
             )
             if (
                 info
-                and is_craftsco_4777_name(advertised_name(info))
+                and is_craftsco_4777_name(ble_transport.advertised_name(info))
                 and CRAFTSCO_4777_DIALECT in profiles
             ):
                 current[CONF_BLE_PROFILE] = CRAFTSCO_4777_DIALECT
@@ -142,6 +145,7 @@ class BleFlowMixin:
                             SelectSelectorConfig(
                                 options=self._ble_choices(profiles),
                                 mode=SelectSelectorMode.DROPDOWN,
+                                translation_key="ble_device",
                                 custom_value=True,
                                 sort=False,
                             )
@@ -155,11 +159,13 @@ class BleFlowMixin:
 
     def _ble_choices(self, profiles: dict[str, BlePrinterProfile]) -> list[SelectOptionDict]:
         """Show likely printers first while keeping unnamed devices selectable."""
+        from ..printer import ble_transport  # noqa: PLC0415
+
         choices: list[SelectOptionDict] = []
-        if bluetooth := bluetooth_api(self.hass):
+        if bluetooth := ble_transport.bluetooth_api(self.hass):
             named = _merge_siblings(
                 [
-                    (advertised_name(info), info)
+                    (ble_transport.advertised_name(info), info)
                     for info in bluetooth.async_discovered_service_info(self.hass, connectable=True)
                 ],
                 profiles,
@@ -175,7 +181,9 @@ class BleFlowMixin:
             named.sort(
                 key=lambda item: (
                     not any(p.matches_advertisement(item[0]) for p in profiles.values()),
-                    BLE_PRINTER_SERVICES.isdisjoint(uuid.lower() for uuid in item[1].service_uuids),
+                    ble_transport.BLE_PRINTER_SERVICES.isdisjoint(
+                        uuid.lower() for uuid in item[1].service_uuids
+                    ),
                     item[0].casefold(),
                     item[1].address,
                 )
@@ -237,17 +245,19 @@ class BleFlowMixin:
         self, mac: str, timeout: float, profile: BlePrinterProfile
     ) -> str | None:
         """Confirm GATT connectivity and the firmware's printer model."""
-        if (bluetooth := bluetooth_api(self.hass)) is None:
+        from ..printer import ble_transport  # noqa: PLC0415
+
+        if (bluetooth := ble_transport.bluetooth_api(self.hass)) is None:
             return "ble_not_available"
         if bluetooth.async_ble_device_from_address(self.hass, mac, connectable=True) is None:
             return "ble_not_found"
         try:
-            async with open_ble_printer(self.hass, mac, timeout, profile) as link:
+            async with ble_transport.open_ble_printer(self.hass, mac, timeout, profile) as link:
                 model = await link.read_model()
                 name = link.advertised_name
-        except BlePrinterMismatchError:
+        except ble_transport.BlePrinterMismatchError:
             return "ble_model_mismatch"
-        except BLE_ERRORS:
+        except ble_transport.BLE_ERRORS:
             return "ble_cannot_connect"
         if profile.dialect == CRAFTSCO_4777_DIALECT:
             matches = craftsco_4777_variant(name, model) is not None
