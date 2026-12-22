@@ -78,7 +78,9 @@ class EscposNotifyEntity(NotifyEntity):
     def device_info(self) -> DeviceInfo:
         return build_device_info(self._entry)
 
-    async def async_send_message(self, message: str, title: str | None = None) -> None:
+    async def async_send_message(
+        self, message: str, title: str | None = None, **kwargs: Any
+    ) -> None:
         """Send a notification message to the thermal printer."""
         await self.print_message(message=message, title=title)
 

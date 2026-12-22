@@ -32,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The notify entity accepts the extra keyword arguments that upcoming Home
+  Assistant releases add to `async_send_message`.
+- `qrcode` bumped from 8.2 to 8.3.1 and `wcwidth` from 0.9.5 to 0.9.6.
+- Dev/CI: mypy 2.5.0, ruff 0.17.8, diff-cover 11.0.5, and CodeQL action
+  4.39.7.
 - The last-image-print diagnostic sensor is now push-updated from the
   adapter as each image print finishes or fails, instead of polling every
   5 minutes.
