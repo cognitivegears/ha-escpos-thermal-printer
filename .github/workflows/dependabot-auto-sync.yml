@@ -1,21 +1,20 @@
 name: Dependabot Auto Sync (manifest)
 
-# CI-C1 hardening: this workflow uses `pull_request_target`, which runs in
-# the BASE repo's context with the BASE repo's `GITHUB_TOKEN` and
-# `contents: write`. Standard defenses against the "pwn-request" pattern:
+# CI-C1 hardening: this job holds `contents: write`. It uses `pull_request`,
+# not `pull_request_target` (GitHub blocks the latter on public repositories
+# by default). Fork PRs only ever get a read-only token here; Dependabot's
+# branches live in this repo, so the `permissions:` block below applies.
 #   1. Trigger only when dependency files change (paths: filter below).
 #   2. Run the sync script from a fresh checkout of `main` — NOT the PR
-#      head — so a malicious PR cannot ship a modified
-#      `sync_manifest_requirements.py` and execute it under our token.
+#      head.
 #   3. The PR head is checked out separately so the script reads the PR's
 #      `pyproject.toml` / `uv.lock` but never imports / runs PR-author code.
 #   4. Actions pinned to full SHAs (commit hashes) so an upstream tag
 #      retag cannot affect this elevated-permission workflow.
-#   5. Dependabot actor + same-repo guard already in place; kept as a
-#      belt-and-braces check.
+#   5. Dependabot actor + same-repo guard.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize]
     paths:
       - pyproject.toml
