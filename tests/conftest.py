@@ -46,6 +46,8 @@ def fake_escpos_module(request: Any, monkeypatch: pytest.MonkeyPatch) -> Generat
     # change instead of three — and no risk of one fake silently lacking a
     # method that another exposes.
     class _FakeEscposCommon:
+        device = None
+
         def set(self, *_: Any, **__: Any) -> None:
             pass
 

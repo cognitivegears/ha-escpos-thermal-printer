@@ -118,6 +118,7 @@ class PrintOperationsMixin:
                     native=native,
                     profile=self._config.profile,
                 )
+                self._line_open = False  # both QR paths end at a line start
                 await self._apply_cut_and_feed(hass, printer, cut, feed)
                 failed = False
             finally:
@@ -314,12 +315,19 @@ async def _print_text_under_lock(
                     encoding,
                     sanitize_log_message(str(e)),
                 )
-        if spacing is None:
+
+        def _send() -> None:
             p.text(text_to_print)
+            # Set here, in the thread, so it stays right if the caller is cancelled.
+            if text_to_print:
+                host._line_open = not text_to_print.endswith("\n")
+
+        if spacing is None:
+            _send()
             return
         p.line_spacing(spacing)
         try:
-            p.text(text_to_print)
+            _send()
         except Exception:
             # Best effort: don't leave the custom spacing behind on a
             # printer that's still listening. The original error wins.
@@ -328,4 +336,7 @@ async def _print_text_under_lock(
             raise
         p.line_spacing()
 
+    if text_to_print:
+        # A write that fails partway may leave a line open.
+        host._line_open = True
     await hass.async_add_executor_job(_do_print, printer)

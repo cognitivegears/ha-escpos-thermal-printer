@@ -5,9 +5,13 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from datetime import timedelta
+import socket
+import threading
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
+# The real class: bound at import, before conftest's autouse fake escpos.
+from escpos.printer import Network
 import pytest
 
 from custom_components.escpos_printer.const import (
@@ -17,6 +21,7 @@ from custom_components.escpos_printer.const import (
     CONNECTION_TYPE_SERIAL,
     CONNECTION_TYPE_USB,
 )
+from custom_components.escpos_printer.printer import network_adapter
 from custom_components.escpos_printer.printer.config import NetworkPrinterConfig
 from custom_components.escpos_printer.printer.network_adapter import NetworkPrinterAdapter
 from custom_components.escpos_printer.sensor import (
@@ -189,6 +194,104 @@ async def test_adapter_get_paper_status_connect_failure_updates_diagnostics():
     assert diagnostics["last_check"] is not None
     assert diagnostics["last_error"] is not None
     assert diagnostics["last_error_reason"] == "connect failed"
+
+
+def _unopenable_printer() -> MagicMock:
+    """A lazy python-escpos printer: constructs fine, fails on first ``device`` access."""
+    from escpos.exceptions import DeviceNotFoundError
+
+    class _Unopenable(MagicMock):
+        @property
+        def device(self) -> None:
+            raise DeviceNotFoundError("unreachable")
+
+    return _Unopenable()
+
+
+@pytest.mark.parametrize("keepalive", [False, True])
+async def test_paper_status_open_failure_is_not_a_success(keepalive):
+    """Constructing the printer opens nothing, so it must not count as reachable."""
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+    printer = _unopenable_printer()
+    adapter._connect = lambda: printer  # type: ignore[method-assign]
+    if keepalive:
+        adapter._keepalive = True
+        adapter._printer = printer
+
+    assert await adapter.get_paper_status(_FakeHass()) is None
+    assert adapter.get_status() is False
+    diagnostics = adapter.get_diagnostics()
+    assert diagnostics["last_ok"] is None
+    assert diagnostics["last_error_reason"] == "connect failed"
+    printer.query_status.assert_not_called()
+    printer.close.assert_called_once()
+    # A failed open leaves python-escpos's device as None, which never reopens.
+    assert adapter._printer is None
+
+
+async def test_paper_status_silent_printer_stays_online():
+    """A printer that opens but times out on DLE EOT is still reachable."""
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+    printer = MagicMock()
+    printer.query_status.side_effect = TimeoutError("no reply")
+    adapter._connect = lambda: printer  # type: ignore[method-assign]
+
+    assert await adapter.get_paper_status(_FakeHass()) is None
+    assert adapter.get_status() is True
+    assert adapter.get_diagnostics()["last_ok"] is not None
+
+
+async def test_paper_status_real_network_open_failure_is_offline(socket_enabled, monkeypatch):
+    """The real python-escpos Network opens lazily; a refused connect is offline."""
+
+    def _refuse(*_args: Any) -> None:
+        raise OSError("unreachable")
+
+    monkeypatch.setattr(socket.socket, "connect", _refuse)
+    monkeypatch.setattr(network_adapter, "_get_network_printer", lambda: Network)
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+
+    await adapter.get_paper_status(_FakeHass())
+    assert adapter.get_status() is False
+
+
+@pytest.mark.parametrize("keepalive", [False, True])
+async def test_cancel_during_open_closes_the_printer(hass, keepalive):
+    """The executor thread outlives the cancel; its printer must not stay around."""
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+    adapter._status_query_ttl = 0
+    opening, release = threading.Event(), threading.Event()
+
+    class _SlowOpen(MagicMock):
+        @property
+        def device(self) -> None:
+            opening.set()
+            release.wait(5)
+            if keepalive:
+                raise OSError("unreachable")
+
+    printer = _SlowOpen()
+    adapter._connect = lambda: printer  # type: ignore[method-assign]
+    if keepalive:
+        adapter._keepalive = True
+        adapter._printer = printer
+
+    task = asyncio.create_task(adapter.get_paper_status(hass))
+    await hass.async_add_executor_job(opening.wait, 5)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert adapter._printer is None
+    assert adapter.get_status() is None  # a cancel says nothing about reachability
+    printer.close.assert_not_called()  # still opening
+
+    release.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    printer.close.assert_called()
+
+    if keepalive:
+        await adapter.get_paper_status(hass)
+        assert adapter.get_status() is False
 
 
 async def test_adapter_get_paper_status_skips_when_print_in_flight():

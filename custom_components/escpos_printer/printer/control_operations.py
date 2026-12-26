@@ -28,6 +28,7 @@ class ControlOperationsMixin:
     _keepalive: bool
     _printer: Any
     _lock: Any
+    _line_open: bool
 
     def _connect(self) -> Any:
         """Create and return a printer connection (abstract in base)."""
@@ -45,6 +46,10 @@ class ControlOperationsMixin:
         self, hass: Any, printer: Any, *, owned: bool, failed: bool = False
     ) -> None:
         """Close a printer instance if owned by the caller."""
+        raise NotImplementedError
+
+    async def _end_open_line(self, hass: Any, printer: Any) -> None:
+        """End an unfinished text line (implemented in base)."""
         raise NotImplementedError
 
     async def _mark_success(self, *, print_op: bool = False) -> None:
@@ -84,6 +89,7 @@ class ControlOperationsMixin:
             failed = True
             try:
                 await hass.async_add_executor_job(_feed_inner, printer)
+                self._line_open = False
                 failed = False
             finally:
                 await self._release_printer(hass, printer, owned=owned, failed=failed)
@@ -119,7 +125,11 @@ class ControlOperationsMixin:
             printer, owned = await self._acquire_printer_or_offline(hass)
             failed = True
             try:
+                if not feed_before_cut:
+                    # A bare GS V is ignored mid-line.
+                    await self._end_open_line(hass, printer)
                 await hass.async_add_executor_job(_cut_inner, printer)
+                self._line_open = False
                 failed = False
             finally:
                 await self._release_printer(hass, printer, owned=owned, failed=failed)
@@ -195,6 +205,7 @@ class ControlOperationsMixin:
             failed = True
             try:
                 await hass.async_add_executor_job(_reset_inner, printer)
+                self._line_open = False  # ESC @ discards the line buffer
                 failed = False
             finally:
                 await self._release_printer(hass, printer, owned=owned, failed=failed)

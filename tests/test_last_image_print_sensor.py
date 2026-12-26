@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.helpers import entity_registry as er
+import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.escpos_printer.const import DOMAIN
@@ -112,6 +113,34 @@ async def test_print_image_pushes_success_and_failure() -> None:
         await adapter.print_image(hass, image=_PNG_1X1)
     assert len(snapshots) > n
     assert snapshots[-1][1] == 1
+
+
+async def test_print_image_counts_an_open_failure_once() -> None:
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+
+    class _Unopenable(MagicMock):
+        @property
+        def device(self) -> None:
+            raise OSError("unreachable")
+
+    printer = _Unopenable()
+    adapter._connect = lambda: printer  # type: ignore[method-assign]
+    hass = MagicMock()
+
+    async def _exec(fn: Any, *args: Any) -> Any:
+        return fn(*args)
+
+    hass.async_add_executor_job = AsyncMock(side_effect=_exec)
+    failures: list[int] = []
+    adapter.add_image_stats_listener(lambda: failures.append(adapter._image_stats.total_failures))
+
+    with pytest.raises(OSError, match="unreachable"):
+        await adapter.print_image(hass, image=_PNG_1X1)
+
+    assert adapter._image_stats.total_failures == 1
+    assert adapter._image_stats.last_error_class == "OSError"
+    assert failures.count(1) == 1  # one failure notification, after the decode one
+    printer.cut.assert_not_called()
 
 
 async def test_sensor_state_updates_after_image_print_without_polling(hass: Any) -> None:

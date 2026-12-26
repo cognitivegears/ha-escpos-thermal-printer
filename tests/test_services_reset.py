@@ -125,7 +125,7 @@ async def test_adapter_reset_allows_text_after_an_earlier_charcode() -> None:
 
 async def test_adapter_reset_tolerates_printer_without_magic_encoder() -> None:
     adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
-    printer = MagicMock(spec=["hw", "close"])
+    printer = MagicMock(spec=["hw", "close", "device"])
     adapter._connect = lambda: printer  # type: ignore[method-assign]
 
     await adapter.reset(_FakeHass())  # type: ignore[arg-type]

@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+import contextlib
 import logging
 import socket
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.core import HomeAssistant
 
 from ..const import CONF_DETECTED_MODEL, DEFAULT_PORT
+from ..printer.network_adapter import NetworkPrinterAdapter
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,6 +55,17 @@ def validate_custom_line_width(value: Any) -> tuple[int | None, str | None]:
         _LOGGER.warning("Invalid line width (out of range): %s", value)
         return None, "invalid_line_width"
     return width_int, None
+
+
+@contextlib.asynccontextmanager
+async def exclusive_printer(hass: HomeAssistant, entry: ConfigEntry[Any]) -> AsyncIterator[None]:
+    """Keep ``entry``'s adapter off the printer while a flow opens its own connection."""
+    adapter = getattr(getattr(entry, "runtime_data", None), "adapter", None)
+    if isinstance(adapter, NetworkPrinterAdapter):
+        async with adapter.exclusive(hass):
+            yield
+    else:
+        yield
 
 
 def _can_connect(host: str, port: int, timeout: float) -> bool:

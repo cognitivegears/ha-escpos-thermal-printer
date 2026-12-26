@@ -124,6 +124,9 @@ class EscposPrinterAdapterBase(
         self._status_interval: int = 0
         self._printer: Any = None
         self._lock = asyncio.Lock()
+        # True while the last text left the printer mid-line. Lives here, not on
+        # the connection, because the printer keeps its line buffer across them.
+        self._line_open = False
         # Serializes get_paper_status() callers against each other (paper
         # sensor + cover sensor poll independently but share one DLE EOT
         # round trip). Deliberately separate from self._lock: that one
@@ -471,11 +474,48 @@ class EscposPrinterAdapterBase(
         }
 
     async def _acquire_printer(self, hass: HomeAssistant) -> tuple[Any, bool]:
-        """Return a printer instance and whether it should be closed by the caller."""
-        if self._keepalive and self._printer is not None:
-            return self._printer, False
-        printer = await hass.async_add_executor_job(self._connect)
-        return printer, True
+        """Return an opened printer and whether it should be closed by the caller."""
+        cached = self._printer if self._keepalive else None
+
+        def _open() -> Any:
+            printer = cached if cached is not None else self._connect()
+            try:
+                # python-escpos opens lazily: the first ``device`` access
+                # connects, and is a no-op on an already-open printer.
+                printer.device  # noqa: B018
+            except Exception:
+                with contextlib.suppress(Exception):
+                    printer.close()
+                raise
+            return printer
+
+        def _discard(job: asyncio.Future[Any]) -> None:
+            # A failed _open has already closed its printer.
+            if job.cancelled() or job.exception() is not None:
+                return
+
+            def _close() -> None:
+                with contextlib.suppress(Exception):
+                    job.result().close()
+
+            hass.async_add_executor_job(_close)
+
+        job = asyncio.ensure_future(hass.async_add_executor_job(_open))
+        try:
+            await asyncio.wait([job])  # unlike await, leaves the job running on cancel
+            printer = job.result()
+        except asyncio.CancelledError:
+            # The executor thread keeps opening; close whatever it produces.
+            if cached is not None:
+                self._printer = None
+            job.add_done_callback(_discard)
+            raise
+        except Exception:
+            # A failed open is never retried by python-escpos, so drop it.
+            if cached is not None:
+                self._printer = None
+            raise
+        return printer, cached is None
 
     async def _acquire_printer_or_offline(self, hass: HomeAssistant) -> tuple[Any, bool]:
         """``_acquire_printer``, marking the adapter offline on connect failure.
@@ -753,6 +793,15 @@ class EscposPrinterAdapterBase(
         except Exception as exc:
             _LOGGER.debug("Could not delete profile_width repair issue: %s", exc)
 
+    async def _end_open_line(self, hass: HomeAssistant, printer: Any) -> None:
+        """End an unfinished text line before a command that needs a line start.
+
+        Raster images (``GS v 0``) sent mid-line print as garbage characters.
+        """
+        if self._line_open:
+            await hass.async_add_executor_job(printer.text, "\n")
+            self._line_open = False
+
     async def _apply_cut_and_feed(
         self, hass: HomeAssistant, printer: Any, cut: str | None, feed: int | None
     ) -> None:
@@ -778,6 +827,7 @@ class EscposPrinterAdapterBase(
                                 printer.text("\n")
 
                 await hass.async_add_executor_job(_feed)
+                self._line_open = False
 
         cut_mode = self._map_cut(cut)
         if cut_mode:
@@ -785,6 +835,7 @@ class EscposPrinterAdapterBase(
             def _cut() -> None:
                 try:
                     printer.cut(mode=cut_mode)
+                    self._line_open = False
                 except Exception as e:
                     _LOGGER.debug("Cut not supported: %s", e)
 
@@ -871,7 +922,7 @@ class EscposPrinterAdapterBase(
             try:
                 try:
                     await _print_text_under_lock(self, hass, printer, **text_kwargs)
-                    await _print_prepared_under_lock(hass, printer, prepared)
+                    await _print_prepared_under_lock(self, hass, printer, prepared)
                     await self._apply_cut_and_feed(hass, printer, cut, feed)
                     failed = False
                 except asyncio.CancelledError, Exception:  # pragma: no cover (T-L4)
@@ -970,6 +1021,7 @@ class _BatchPage:
     ) -> None:
         """Print a QR code on the held connection (mirrors ``adapter.print_qr``)."""
         await _qr_under_lock(self._hass, self._printer, data=data, size=size, ec=ec, align=align)
+        self._adapter._line_open = False
 
     async def print_image(
         self,
@@ -978,6 +1030,7 @@ class _BatchPage:
         impl: str | None = None,
         width: int | None = None,
         dither: str = "floyd-steinberg",
+        threshold: int = 128,
         auto_resize: bool = False,
         feed: int | None = 0,
         ignore_profile_width: bool = False,
@@ -1001,14 +1054,15 @@ class _BatchPage:
             impl=impl,
             width=width,
             dither=dither,
+            threshold=threshold,
             auto_resize=auto_resize,
             align=align,
         )
         if ignore_profile_width:
             with profile_width_bypass(self._printer):
-                await _print_prepared_under_lock(self._hass, self._printer, prepared)
+                await _print_prepared_under_lock(self._adapter, self._hass, self._printer, prepared)
         else:
-            await _print_prepared_under_lock(self._hass, self._printer, prepared)
+            await _print_prepared_under_lock(self._adapter, self._hass, self._printer, prepared)
         await self._adapter._apply_cut_and_feed(self._hass, self._printer, "none", feed)
 
     async def feed(self, lines: int) -> None:

@@ -59,6 +59,7 @@ class BarcodeOperationsMixin:
     _keepalive: bool
     _printer: Any
     _lock: Any
+    _line_open: bool
 
     def _connect(self) -> Any:
         """Create and return a printer connection (abstract in base)."""
@@ -82,6 +83,10 @@ class BarcodeOperationsMixin:
         self, hass: Any, printer: Any, cut: str | None, feed: int | None
     ) -> None:
         """Apply feed and cut operations (implemented in base)."""
+        raise NotImplementedError
+
+    async def _end_open_line(self, hass: Any, printer: Any) -> None:
+        """End an unfinished text line (implemented in base)."""
         raise NotImplementedError
 
     async def _mark_success(self, *, print_op: bool = False) -> None:
@@ -153,6 +158,8 @@ class BarcodeOperationsMixin:
             printer, owned = await self._acquire_printer_or_offline(hass)
             failed = True
             try:
+                # GS k and the software (image) fallback both need a line start.
+                await self._end_open_line(hass, printer)
                 await hass.async_add_executor_job(_do_print, printer)
                 await self._apply_cut_and_feed(hass, printer, cut, feed)
                 failed = False

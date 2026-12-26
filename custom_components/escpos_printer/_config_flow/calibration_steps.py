@@ -66,7 +66,7 @@ from .calibration import (
     codepage_sample_line,
     width_bar_data_uri,
 )
-from .network_helpers import query_printer_firmware
+from .network_helpers import exclusive_printer, query_printer_firmware
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigFlowResult
@@ -606,9 +606,10 @@ class CalibrationFlowMixin:
             if host:
                 port = data.get(CONF_PORT, DEFAULT_PORT)
                 timeout = float(data.get(CONF_TIMEOUT, DEFAULT_TIMEOUT))
-                identity["identity_firmware"] = await self.hass.async_add_executor_job(
-                    query_printer_firmware, host, port, timeout
-                )
+                async with exclusive_printer(self.hass, self.config_entry):
+                    identity["identity_firmware"] = await self.hass.async_add_executor_job(
+                        query_printer_firmware, host, port, timeout
+                    )
         elif connection_type == CONNECTION_TYPE_USB:
             vendor_id = data.get(CONF_VENDOR_ID)
             product_id = data.get(CONF_PRODUCT_ID)

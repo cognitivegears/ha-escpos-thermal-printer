@@ -14,6 +14,8 @@ class HassStub:
 
 
 class FakePrinterAcceptFS:
+    device = None
+
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
 

@@ -37,6 +37,7 @@ class _PrinterHost(Protocol):
     # Written directly (not just read via getattr) by ImageOperationsMixin
     # to latch the "no image support" warning to once-per-adapter.
     _no_image_warned: bool
+    _line_open: bool
 
     # PEP 544 Protocol stubs. Docstring bodies keep the surface readable
     # without tripping CodeQL's ``py/ineffectual-statement`` rule (which
@@ -66,6 +67,9 @@ class _PrinterHost(Protocol):
         notify_status: bool = True,
     ) -> None:
         """Release the connection acquired via :meth:`_acquire_printer`."""
+
+    async def _end_open_line(self, hass: HomeAssistant, printer: Any) -> None:
+        """End an unfinished text line, if there is one."""
 
     async def _apply_cut_and_feed(
         self,
