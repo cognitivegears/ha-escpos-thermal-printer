@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The Online sensor no longer turns back on at the next paper status check while
+  a network or USB printer is unreachable.
+
 ## [1.4.0-beta.1] - 2026-12-21
 
 ### Added

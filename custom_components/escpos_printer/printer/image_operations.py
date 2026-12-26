@@ -376,8 +376,19 @@ class ImageOperationsMixin:
         )
 
         stats = getattr(self, "_image_stats", None)
+
+        def _count_failure(err: BaseException) -> None:
+            if stats is not None:
+                stats.total_failures += 1
+                stats.last_error_class = type(err).__name__
+                _notify_image_stats(self)
+
         async with self._lock:
-            printer, owned = await self._acquire_printer_or_offline(hass)
+            try:
+                printer, owned = await self._acquire_printer_or_offline(hass)
+            except (asyncio.CancelledError, Exception) as err:
+                _count_failure(err)
+                raise
             failed = True
             try:
                 try:
@@ -387,10 +398,7 @@ class ImageOperationsMixin:
                 except (asyncio.CancelledError, Exception) as err:
                     # Best-effort cleanup so a cancelled mid-print doesn't
                     # leave paper hanging mid-image.
-                    if stats is not None:
-                        stats.total_failures += 1
-                        stats.last_error_class = type(err).__name__
-                        _notify_image_stats(self)
+                    _count_failure(err)
                     with contextlib.suppress(Exception):
                         await self._apply_cut_and_feed(hass, printer, cleanup_cut(cut), feed or 1)
                     raise

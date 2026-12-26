@@ -471,11 +471,48 @@ class EscposPrinterAdapterBase(
         }
 
     async def _acquire_printer(self, hass: HomeAssistant) -> tuple[Any, bool]:
-        """Return a printer instance and whether it should be closed by the caller."""
-        if self._keepalive and self._printer is not None:
-            return self._printer, False
-        printer = await hass.async_add_executor_job(self._connect)
-        return printer, True
+        """Return an opened printer and whether it should be closed by the caller."""
+        cached = self._printer if self._keepalive else None
+
+        def _open() -> Any:
+            printer = cached if cached is not None else self._connect()
+            try:
+                # python-escpos opens lazily: the first ``device`` access
+                # connects, and is a no-op on an already-open printer.
+                printer.device  # noqa: B018
+            except Exception:
+                with contextlib.suppress(Exception):
+                    printer.close()
+                raise
+            return printer
+
+        def _discard(job: asyncio.Future[Any]) -> None:
+            # A failed _open has already closed its printer.
+            if job.cancelled() or job.exception() is not None:
+                return
+
+            def _close() -> None:
+                with contextlib.suppress(Exception):
+                    job.result().close()
+
+            hass.async_add_executor_job(_close)
+
+        job = asyncio.ensure_future(hass.async_add_executor_job(_open))
+        try:
+            await asyncio.wait([job])  # unlike await, leaves the job running on cancel
+            printer = job.result()
+        except asyncio.CancelledError:
+            # The executor thread keeps opening; close whatever it produces.
+            if cached is not None:
+                self._printer = None
+            job.add_done_callback(_discard)
+            raise
+        except Exception:
+            # A failed open is never retried by python-escpos, so drop it.
+            if cached is not None:
+                self._printer = None
+            raise
+        return printer, cached is None
 
     async def _acquire_printer_or_offline(self, hass: HomeAssistant) -> tuple[Any, bool]:
         """``_acquire_printer``, marking the adapter offline on connect failure.

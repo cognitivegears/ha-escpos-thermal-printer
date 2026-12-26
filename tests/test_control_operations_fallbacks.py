@@ -42,6 +42,8 @@ async def _setup_entry(hass: Any) -> MockConfigEntry:
 class _PrinterBase:
     """Minimal printer surface satisfying adapter setup/teardown."""
 
+    device = None
+
     def close(self) -> None:
         pass
 
