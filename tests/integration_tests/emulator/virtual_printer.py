@@ -111,8 +111,9 @@ class ClientConnection:
         return bytes([status_byte])
 
     def disconnect(self) -> None:
-        """Disconnect the client."""
+        """Disconnect the client by closing its connection."""
         self._running = False
+        self.writer.close()
 
 
 class VirtualPrinterServer:

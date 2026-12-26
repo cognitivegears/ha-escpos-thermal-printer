@@ -90,6 +90,8 @@ Applied when a service call doesn't specify `cut`: `none` (default), `partial`, 
 
 Maintains a persistent TCP connection. Reduces print latency at the cost of misbehaving when the printer goes offline. **Network only.** USB and Bluetooth always reconnect per operation.
 
+You don't need this to keep prints in order. Even when it's off, the connection stays open for 5 seconds after each print, so jobs sent close together share it.
+
 ## Status Interval
 
 How often to probe the printer (seconds). Default is `0` (disabled) for network, USB, and Bluetooth; **serial defaults to `300`**. A one-shot status probe still runs at startup regardless of this setting, so the binary sensor doesn't stay unknown even with periodic polling off.

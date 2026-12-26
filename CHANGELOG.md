@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The Online sensor no longer turns back on at the next paper status check while
   a network or USB printer is unreachable.
+- Prints sent back to back to a network printer come out in order. Some printers,
+  such as the Epson TM-T20II, shuffled them because each print used its own
+  connection. The connection now stays open for 5 seconds after each print, so
+  other devices may have to wait that long to use the printer.
 
 ## [1.4.0-beta.1] - 2026-12-21
 
