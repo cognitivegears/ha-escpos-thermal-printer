@@ -207,6 +207,22 @@ class TestPrintText:
         image_at = next(i for i, (name, _) in enumerate(sequence) if name == "image")
         assert sequence[image_at - 1] == ("set", "center")
 
+    async def test_emoji_images_are_thresholded_so_gray_outlines_print_solid(self, hass):
+        """Antialiased gray (~150) turns black instead of dithering into dots."""
+        await _setup_entry(hass)
+        buffer = BytesIO()
+        Image.new("L", (64, 16), 150).save(buffer, format="PNG")
+        fake = MagicMock()
+        with (
+            patch("escpos.printer.Network", return_value=fake),
+            patch.object(emoji_printing, "_render_emoji_png", return_value=buffer.getvalue()),
+        ):
+            await hass.services.async_call(
+                DOMAIN, "print_text_utf8", {"text": "Door 🚪 open"}, blocking=True
+            )
+        image = fake.image.call_args.args[0]
+        assert image.convert("L").getextrema() == (0, 0)
+
     async def test_line_height_applies_to_the_native_text(self, hass):
         await _setup_entry(hass)
         fake = MagicMock()

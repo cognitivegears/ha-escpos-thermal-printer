@@ -30,6 +30,8 @@ if TYPE_CHECKING:
 _FONT_SIZE_A = 20
 _FONT_SIZE_B = 15
 _MAX_FONT_SIZE = 160
+# Dithering or a 128 cut breaks up thin antialiased emoji outlines.
+_EMOJI_THRESHOLD = 170
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,7 +225,12 @@ async def print_parts(
                 continue
             for png in pngs:
                 data_uri = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-                await page.print_image(image=data_uri, align=align)
+                await page.print_image(
+                    image=data_uri,
+                    align=align,
+                    dither="threshold",
+                    threshold=_EMOJI_THRESHOLD,
+                )
         await page.cut_and_feed(cut, feed)
 
 

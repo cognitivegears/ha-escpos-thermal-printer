@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   other devices may have to wait that long to use the printer.
 - Images and barcodes printed right after text with no newline at the end no
   longer come out as garbage characters.
+- Emoji lines print with solid outlines instead of rough or broken dots.
 
 ## [1.4.0-beta.1] - 2026-12-21
 

@@ -1030,6 +1030,7 @@ class _BatchPage:
         impl: str | None = None,
         width: int | None = None,
         dither: str = "floyd-steinberg",
+        threshold: int = 128,
         auto_resize: bool = False,
         feed: int | None = 0,
         ignore_profile_width: bool = False,
@@ -1053,6 +1054,7 @@ class _BatchPage:
             impl=impl,
             width=width,
             dither=dither,
+            threshold=threshold,
             auto_resize=auto_resize,
             align=align,
         )
