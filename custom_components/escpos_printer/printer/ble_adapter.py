@@ -252,6 +252,9 @@ class BlePrinterAdapter(EscposPrinterAdapterBase):
                 self._last_error_reason = None
                 await self._mark_success()
 
+    async def _end_open_line(self, hass: HomeAssistant, printer: BleRasterJob) -> None:
+        """Do nothing: each text is rasterized as whole lines."""
+
     async def _apply_cut_and_feed(
         self, hass: HomeAssistant, printer: BleRasterJob, cut: str | None, feed: int | None
     ) -> None:

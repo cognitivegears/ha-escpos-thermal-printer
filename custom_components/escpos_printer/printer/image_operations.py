@@ -392,7 +392,7 @@ class ImageOperationsMixin:
             failed = True
             try:
                 try:
-                    await _print_prepared_under_lock(hass, printer, prepared)
+                    await _print_prepared_under_lock(self, hass, printer, prepared)
                     await self._apply_cut_and_feed(hass, printer, cut, feed)
                     failed = False
                 except (asyncio.CancelledError, Exception) as err:
@@ -643,9 +643,10 @@ async def _print_image_under_lock(
 
 
 async def _print_prepared_under_lock(
-    hass: HomeAssistant, printer: Any, prepared: PreparedImage
+    host: _PrinterHost, hass: HomeAssistant, printer: Any, prepared: PreparedImage
 ) -> None:
     """Send a :class:`PreparedImage` to the printer. Caller holds the lock."""
+    await host._end_open_line(hass, printer)
     await _print_image_under_lock(
         hass,
         printer,
