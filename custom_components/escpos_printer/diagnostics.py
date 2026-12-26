@@ -93,6 +93,7 @@ async def async_get_config_entry_diagnostics(
             "default_impl": getattr(adapter, "default_impl", None),
             "profile_no_image_support": getattr(adapter, "profile_no_image_support", None),
             "keepalive": getattr(adapter, "_keepalive", None),
+            "hold_connection": getattr(config, "hold_connection", None),
             "status_interval": getattr(adapter, "_status_interval", None),
         }
 

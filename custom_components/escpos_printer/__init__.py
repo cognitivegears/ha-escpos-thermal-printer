@@ -31,6 +31,7 @@ from .const import (
     CONF_CONNECTION_TYPE,
     CONF_DEFAULT_ALIGN,
     CONF_DEFAULT_CUT,
+    CONF_HOLD_CONNECTION,
     CONF_IMPL,
     CONF_IN_EP,
     CONF_KEEPALIVE,
@@ -294,6 +295,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EscposConfigEntry) -> bo
         config = NetworkPrinterConfig(
             host=entry.data[CONF_HOST],
             port=entry.data.get(CONF_PORT, 9100),
+            hold_connection=bool(entry.options.get(CONF_HOLD_CONNECTION, True)),
             **shared,
         )
 

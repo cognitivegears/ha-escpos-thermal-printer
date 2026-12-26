@@ -33,6 +33,7 @@ from ..const import (
     CONF_CONNECTION_TYPE,
     CONF_DEFAULT_ALIGN,
     CONF_DEFAULT_CUT,
+    CONF_HOLD_CONNECTION,
     CONF_IMPL,
     CONF_KEEPALIVE,
     CONF_LINE_WIDTH,
@@ -427,6 +428,10 @@ class EscposOptionsFlowHandler(CalibrationFlowMixin, config_entries.OptionsFlowW
             schema_fields[vol.Optional(CONF_KEEPALIVE, default=opts.get(CONF_KEEPALIVE, False))] = (
                 bool
             )
+        if connection_type == CONNECTION_TYPE_NETWORK:
+            schema_fields[
+                vol.Optional(CONF_HOLD_CONNECTION, default=opts.get(CONF_HOLD_CONNECTION, True))
+            ] = bool
         if connection_type == CONNECTION_TYPE_SERIAL:
             schema_fields[
                 vol.Optional(

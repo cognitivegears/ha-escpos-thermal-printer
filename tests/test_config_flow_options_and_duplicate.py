@@ -12,10 +12,12 @@ from custom_components.escpos_printer.const import (
     CONF_CONNECTION_TYPE,
     CONF_DEFAULT_ALIGN,
     CONF_DEFAULT_CUT,
+    CONF_HOLD_CONNECTION,
     CONF_KEEPALIVE,
     CONF_STATUS_INTERVAL,
     CONF_TIMEOUT,
     CONNECTION_TYPE_NETWORK,
+    CONNECTION_TYPE_USB,
     DOMAIN,
 )
 
@@ -135,6 +137,53 @@ async def test_options_flow_allow_local_image_urls_roundtrips(hass):  # type: ig
         await hass.async_block_till_done()
     assert result2["type"] == "create_entry"
     assert result2["data"][CONF_ALLOW_LOCAL_IMAGE_URLS] is True
+
+
+async def _settings_form(hass, connection_type):  # type: ignore[no-untyped-def]
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=3,
+        title="1.2.3.4:9100",
+        data={
+            CONF_HOST: "1.2.3.4",
+            CONF_PORT: 9100,
+            CONF_CONNECTION_TYPE: connection_type,
+        },
+        unique_id="1.2.3.4:9100",
+    )
+    entry.add_to_hass(hass)
+    if connection_type == CONNECTION_TYPE_NETWORK:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    defaults = {
+        str(key.schema): key.default()
+        for key in result["data_schema"].schema
+        if key.default is not vol.UNDEFINED
+    }
+    return entry, result, defaults
+
+
+async def test_options_flow_hold_connection_reaches_adapter(hass):  # type: ignore[no-untyped-def]
+    """On by default; turning it off reaches the reloaded adapter."""
+    entry, result, defaults = await _settings_form(hass, CONNECTION_TYPE_NETWORK)
+    assert defaults[CONF_HOLD_CONNECTION] is True
+    assert entry.runtime_data.adapter.config.hold_connection is True
+
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_HOLD_CONNECTION: False}
+    )
+    await hass.async_block_till_done()
+    assert entry.runtime_data.adapter.config.hold_connection is False
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_options_flow_hold_connection_is_network_only(hass):  # type: ignore[no-untyped-def]
+    _entry, _result, defaults = await _settings_form(hass, CONNECTION_TYPE_USB)
+    assert CONF_HOLD_CONNECTION not in defaults
 
 
 async def test_duplicate_unique_id_aborts(hass):  # type: ignore[no-untyped-def]

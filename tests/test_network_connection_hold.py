@@ -266,3 +266,14 @@ async def test_reconfigure_probes_with_the_printer_to_itself(hass, socket_enable
     peer.close()
     assert seen == [(0, True)]
     assert not adapter._lock.locked()
+
+
+async def test_hold_turned_off_closes_after_each_print(hass, printer):  # type: ignore[no-untyped-def]
+    adapter, server = printer
+    adapter.config.hold_connection = False
+    for count, text in enumerate(("one", "two"), start=1):
+        await adapter.print_text(hass, text=f"{text}\n")
+        assert adapter._held == []
+        assert adapter._hold_task is None
+        await _until(lambda n=count: len(server.received) == n and server.open == 0)
+    assert b"two" in server.received[1]

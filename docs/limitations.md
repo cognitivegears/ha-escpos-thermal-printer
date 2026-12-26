@@ -50,7 +50,7 @@ should understand what is and isn't enforced. Cross-linked from
 
 ## Network printers
 
-- **No keep-alive by default.** The connection closes after 5 seconds without a print. Until then, a printer that accepts one connection at a time makes other devices wait. If the printer loses power or network, a print sent within 5 seconds of the last one can be lost without an error. Enabling Keep Alive trades latency for fragility when the printer goes offline.
+- **No keep-alive by default.** The connection closes after 5 seconds without a print. Until then, a printer that accepts one connection at a time makes other devices wait. If the printer loses power or network, a print sent within 5 seconds of the last one can be lost without an error. You can turn off the 5 seconds with **Keep connection open briefly after printing** in the printer's options. With it off, some printers, such as the Epson TM-T20II, can print back-to-back jobs out of order. Enabling Keep Alive trades latency for fragility when the printer goes offline.
 - **Paper status depends on firmware.** The paper status sensor uses the real-time `DLE EOT 4` query; printers that don't answer it show the sensor as unavailable.
 
 ## USB printers

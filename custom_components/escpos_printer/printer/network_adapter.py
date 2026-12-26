@@ -137,7 +137,11 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
         # A print still queued when the entry unloads must not hold: the
         # reloaded entry's adapter needs the printer.
         hold = (
-            owned and not failed and not self._stopped and not getattr(printer, "send_failed", True)
+            self._network_config.hold_connection
+            and owned
+            and not failed
+            and not self._stopped
+            and not getattr(printer, "send_failed", True)
         )
         sock = printer.device if hold else None
         if not isinstance(sock, socket.socket):

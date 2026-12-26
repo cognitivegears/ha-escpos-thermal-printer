@@ -63,6 +63,7 @@ class NetworkPrinterConfig(BasePrinterConfig):
     connection_type: Literal["network"] = field(default="network", repr=False)
     host: str = ""
     port: int = 9100
+    hold_connection: bool = True
 
 
 @dataclass

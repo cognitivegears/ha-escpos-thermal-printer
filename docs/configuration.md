@@ -90,7 +90,7 @@ Applied when a service call doesn't specify `cut`: `none` (default), `partial`, 
 
 Maintains a persistent TCP connection. Reduces print latency at the cost of misbehaving when the printer goes offline. **Network only.** USB and Bluetooth always reconnect per operation.
 
-You don't need this to keep prints in order. Even when it's off, the connection stays open for 5 seconds after each print, so jobs sent close together share it.
+You don't need this to keep prints in order. Even when it's off, the connection stays open for 5 seconds after each print, so jobs sent close together share it. You can turn this off with **Keep connection open briefly after printing** in the printer's options. With it off, some printers, such as the Epson TM-T20II, can print back-to-back jobs out of order.
 
 ## Status Interval
 
