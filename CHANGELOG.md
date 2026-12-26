@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0-beta.2] - 2026-12-26
+
 ### Fixed
 
 - The Online sensor no longer turns back on at the next paper status check while
