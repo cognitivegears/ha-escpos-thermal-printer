@@ -49,7 +49,7 @@ def _is_open(sock: socket.socket) -> bool:
         sock.settimeout(timeout)
         return not _is_unanswered(sock)
     except OSError:
-        pass
+        return False  # reset by the printer
     return False
 
 

@@ -40,7 +40,7 @@ class _Server:
             while chunk := await reader.read(4096):
                 data += chunk
         except ConnectionError:
-            pass
+            pass  # a reset ends the connection too
         finally:
             self.open -= 1
             writer.close()
