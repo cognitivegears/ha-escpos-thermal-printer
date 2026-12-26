@@ -28,6 +28,7 @@ from ..const import (
 )
 from .network_helpers import (
     _can_connect,
+    exclusive_printer,
     is_auto_network_title,
     make_network_entry_title,
     query_printer_id,
@@ -218,15 +219,19 @@ class NetworkFlowMixin:
             if colliding is not None and colliding.entry_id != reconfigure_entry.entry_id:
                 return self.async_abort(reason="already_configured")  # type: ignore[attr-defined,no-any-return]
 
-            ok = bool(host) and await self.hass.async_add_executor_job(
-                _can_connect, host, port, timeout
-            )
-            if ok:
-                detected = (
-                    await self.hass.async_add_executor_job(query_printer_id, host, port, timeout)
-                    or {}
+            detected: dict[str, str] = {}
+            async with exclusive_printer(self.hass, reconfigure_entry):
+                ok = bool(host) and await self.hass.async_add_executor_job(
+                    _can_connect, host, port, timeout
                 )
-
+                if ok:
+                    detected = (
+                        await self.hass.async_add_executor_job(
+                            query_printer_id, host, port, timeout
+                        )
+                        or {}
+                    )
+            if ok:
                 # A fresh GS I query result REPLACES prior detected state
                 # (present -> overwrite, absent -> key removed) since
                 # reconfigure may point the entry at a different printer.

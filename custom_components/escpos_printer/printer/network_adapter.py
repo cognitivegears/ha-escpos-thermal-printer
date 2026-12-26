@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
 import contextlib
 import logging
 import socket
@@ -101,6 +102,28 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
             _close_socket(sock)
         return printer
 
+    async def _acquire_printer(self, hass: HomeAssistant) -> tuple[Any, bool]:
+        """Acquire a printer that remembers if sending to it ever failed.
+
+        Some callers carry on after a failed send (an unsupported cut, a
+        calibration pattern), but the printer may be left mid-command, so the
+        next job needs a fresh connection.
+        """
+        printer, owned = await super()._acquire_printer(hass)
+        if owned and isinstance(printer.device, socket.socket):
+            send = printer._raw
+
+            def _raw(msg: bytes) -> None:
+                try:
+                    send(msg)
+                except OSError:
+                    printer.send_failed = True
+                    raise
+
+            printer.send_failed = False
+            printer._raw = _raw
+        return printer, owned
+
     async def _release_printer(
         self,
         hass: HomeAssistant,
@@ -113,7 +136,10 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
         """Hold a healthy connection for the next job instead of closing it."""
         # A print still queued when the entry unloads must not hold: the
         # reloaded entry's adapter needs the printer.
-        sock = printer.device if owned and not failed and not self._stopped else None
+        hold = (
+            owned and not failed and not self._stopped and not getattr(printer, "send_failed", True)
+        )
+        sock = printer.device if hold else None
         if not isinstance(sock, socket.socket):
             await super()._release_printer(
                 hass, printer, owned=owned, failed=failed, notify_status=notify_status
@@ -139,6 +165,13 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
     def _close_held(self) -> None:
         with contextlib.suppress(IndexError):
             _close_socket(self._held.pop())
+
+    @contextlib.asynccontextmanager
+    async def exclusive(self, hass: HomeAssistant) -> AsyncIterator[None]:
+        """Keep this adapter off the printer while a config flow connects to it."""
+        async with self._lock:
+            await hass.async_add_executor_job(self._close_held)
+            yield
 
     async def stop(self, hass: HomeAssistant | None = None) -> None:
         """Stop the adapter and close any held connection."""

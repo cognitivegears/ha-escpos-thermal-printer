@@ -5,11 +5,19 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Callable
 import gc
+import socket
 from unittest.mock import MagicMock, patch
 
 from escpos.printer import Network
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TIMEOUT
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.escpos_printer.const import (
+    CONF_CONNECTION_TYPE,
+    CONNECTION_TYPE_NETWORK,
+    DOMAIN,
+)
 from custom_components.escpos_printer.printer import network_adapter
 from custom_components.escpos_printer.printer.config import NetworkPrinterConfig
 from custom_components.escpos_printer.printer.network_adapter import NetworkPrinterAdapter
@@ -196,3 +204,65 @@ def test_unanswered_data_means_the_printer_is_gone(retransmits: int, is_open: bo
     with patch.object(network_adapter.sys, "platform", "linux"):
         assert network_adapter._is_open(sock) is is_open
     assert sock.recv.call_count == 2  # a reply left unread would reset the connection
+
+
+async def test_connection_with_a_swallowed_send_error_is_not_held(hass, printer):  # type: ignore[no-untyped-def]
+    """A cut that times out doesn't fail the print, but may leave half a command."""
+    adapter, server = printer
+
+    def _cut(self: Network, **_kwargs: object) -> None:
+        with patch.object(self.device.__class__, "sendall", side_effect=TimeoutError):
+            self._raw(b"\x1dV\x00")
+
+    with patch.object(Network, "cut", _cut):
+        await adapter.print_text(hass, text="one\n", cut="full")
+    assert adapter._held == []
+    await _until(lambda: len(server.received) == 1 and server.open == 0)
+
+
+async def test_exclusive_closes_the_held_connection_and_blocks_prints(hass, printer):  # type: ignore[no-untyped-def]
+    adapter, server = printer
+    await adapter.print_text(hass, text="one\n")
+    await _until(lambda: server.open == 1)
+    async with adapter.exclusive(hass):
+        await _until(lambda: server.open == 0)
+        late = asyncio.create_task(adapter.print_text(hass, text="two\n"))
+        await asyncio.sleep(0.05)
+        assert len(server.received) == 1
+    await late
+    await _until(lambda: len(server.received) == 2 and b"two" in server.received[1])
+
+
+async def test_reconfigure_probes_with_the_printer_to_itself(hass, socket_enabled):  # type: ignore[no-untyped-def]
+    """A one-connection printer refuses the probe while we hold its connection."""
+    adapter = NetworkPrinterAdapter(NetworkPrinterConfig(host="1.2.3.4"))
+    held, peer = socket.socketpair()
+    adapter._held.append(held)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=3,
+        data={
+            CONF_HOST: "1.2.3.4",
+            CONF_PORT: 9100,
+            CONF_TIMEOUT: 4.0,
+            CONF_CONNECTION_TYPE: CONNECTION_TYPE_NETWORK,
+        },
+        unique_id="1.2.3.4:9100",
+    )
+    entry.add_to_hass(hass)
+    entry.runtime_data = MagicMock(adapter=adapter)
+    seen: list[tuple[int, bool]] = []
+
+    def _probe(*_args: object) -> bool:
+        seen.append((len(adapter._held), adapter._lock.locked()))
+        return False
+
+    steps = "custom_components.escpos_printer._config_flow.network_steps"
+    with patch(f"{steps}._can_connect", _probe):
+        result = await entry.start_reconfigure_flow(hass)
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_HOST: "1.2.3.4", CONF_PORT: 9100, CONF_TIMEOUT: 4.0}
+        )
+    peer.close()
+    assert seen == [(0, True)]
+    assert not adapter._lock.locked()
