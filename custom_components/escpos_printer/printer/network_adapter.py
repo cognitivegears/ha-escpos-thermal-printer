@@ -5,9 +5,9 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 import contextlib
+import functools
 import logging
 import socket
-import sys
 import time
 from typing import Any
 
@@ -15,6 +15,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from ..security import sanitize_log_message
+from .asb_connection import (
+    AsbConnection,
+    is_unanswered,
+)
+from .asb_printer import make_asb_printer
 from .base_adapter import (
     EscposPrinterAdapterBase,
     _conformant_status_byte,
@@ -34,9 +39,6 @@ _HOLD_SECONDS = 5.0
 # Well below the poll interval, so a silent printer can't tie up the print lock.
 DRAWER_SENSE_QUERY_TIMEOUT = 1.5
 
-# Not every Python build has socket.TCP_INFO. The number is fixed on Linux.
-_LINUX_TCP_INFO = 11
-
 
 def _close_socket(sock: socket.socket) -> None:
     with contextlib.suppress(OSError):
@@ -54,22 +56,9 @@ def _is_open(sock: socket.socket) -> bool:
                 return False
     except BlockingIOError:
         sock.settimeout(timeout)
-        return not _is_unanswered(sock)
+        return not is_unanswered(sock)
     except OSError:
         return False  # reset by the printer
-    return False
-
-
-def _is_unanswered(sock: socket.socket) -> bool:
-    """Whether the kernel is resending data the printer hasn't acknowledged.
-
-    A printer that lost power or network never closes its side, and writes to
-    it still succeed, so this is the only sign that it's gone.
-    """
-    if sys.platform == "linux":
-        with contextlib.suppress(OSError):
-            # Byte 2 of struct tcp_info is tcpi_retransmits.
-            return sock.getsockopt(socket.IPPROTO_TCP, _LINUX_TCP_INFO, 8)[2] > 0
     return False
 
 
@@ -85,6 +74,8 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
         self._hold_task: asyncio.Task[None] | None = None
         self._stopped = False
         self._drawer_missed = False  # the last drawer pin query got no answer
+        # Push mode: a shared connection carrying status and print data.
+        self._asb: AsbConnection | None = None
 
     @property
     def config(self) -> NetworkPrinterConfig:
@@ -117,6 +108,8 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
         calibration pattern), but the printer may be left mid-command, so the
         next job needs a fresh connection.
         """
+        if push_printer := await self._push_printer(hass):
+            return push_printer, False
         printer, owned = await super()._acquire_printer(hass)
         if owned and isinstance(printer.device, socket.socket):
             send = printer._raw
@@ -142,6 +135,9 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
         notify_status: bool = True,
     ) -> None:
         """Hold a healthy connection for the next job instead of closing it."""
+        if self._asb is not None and not owned:
+            # After a failure the printer may be left mid-command.
+            await (self._asb.drop() if failed else self._asb.rearm())
         # A print still queued when the entry unloads must not hold: the
         # reloaded entry's adapter needs the printer.
         hold = (
@@ -183,12 +179,17 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
         """Keep this adapter off the printer while a config flow connects to it."""
         async with self._lock:
             await hass.async_add_executor_job(self._close_held)
+            if self._asb is not None:
+                await self._asb.drop()  # reconnects once the lock is free
             yield
 
     async def stop(self, hass: HomeAssistant | None = None) -> None:
         """Stop the adapter and close any held connection."""
         self._stopped = True
         await super().stop(hass)
+        if self._asb is not None:
+            async with self._lock:
+                await self._asb.drop()
         if self._hold_task is not None:
             self._hold_task.cancel()
             self._hold_task = None
@@ -196,6 +197,56 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
             await hass.async_add_executor_job(self._close_held)
         else:
             self._close_held()
+
+    def attach_asb(self, connection: AsbConnection) -> None:
+        """Route prints and queries through a push-mode connection."""
+        self._asb = connection
+
+    def detach_asb(self) -> None:
+        self._asb = None
+
+    def push_answered(self, pin_high: bool) -> None:
+        """The printer sent its status over the push link, so it's online."""
+        self._last_drawer_pin_high = pin_high
+        self._last_ok = self._last_check = dt_util.utcnow()
+        self._notify_status_change(True)
+
+    async def _too_busy_to_answer(self) -> bool:
+        return self._asb is not None and await self._asb.probe() and self._asb.owes_reply
+
+    @contextlib.asynccontextmanager
+    async def push_line_free(self) -> AsyncIterator[bool]:
+        """Keep jobs waiting while the push link connects or checks itself.
+
+        Yields False if a print has the printer, or its connection is held for
+        the next one. The poll lock makes a paper check wait, not skip.
+        """
+        async with self._status_poll_lock, self._probe_lock_or_skip() as acquired:
+            yield acquired and not self._held and not self._stopped
+
+    async def _push_printer(self, hass: HomeAssistant) -> Any | None:
+        """A printer that sends over the push link, or None if that is down.
+
+        The link is checked first: a printer that lost power never closes it,
+        and the job would vanish. While it's down, jobs use a normal
+        connection, so printing never depends on push.
+        """
+        if self._asb is None:
+            return None
+        if not await self._asb.probe():
+            # Closed first: most printers take one connection at a time.
+            await self._asb.drop()
+            return None
+        # A new object per job: a reused one would carry this job's codepage
+        # into the next. In a thread, since it loads the printer profile.
+        return await hass.async_add_executor_job(
+            functools.partial(
+                make_asb_printer,
+                self._asb,
+                hass.loop,
+                profile=self._profile_for_constructor(),
+            )
+        )
 
     async def _status_check(self, hass: HomeAssistant) -> None:
         """Non-invasive TCP reachability check for network printers.
@@ -228,7 +279,12 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
             if not acquired:
                 _LOGGER.debug("Skipping network status probe; print in flight")
                 return
-            ok, err, latency_ms = await hass.async_add_executor_job(_probe)
+            if self._asb is not None and await self._asb.probe():
+                ok, err, latency_ms = True, None, self._last_latency_ms
+            else:
+                if self._asb is not None:
+                    await self._asb.drop()  # closed before the check connects
+                ok, err, latency_ms = await hass.async_add_executor_job(_probe)
         now = dt_util.utcnow()
         self._last_check = now
         self._last_latency_ms = latency_ms
@@ -264,6 +320,10 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
         # operation lock taken, it would skip and stay unknown for 5 minutes.
         async with self._status_poll_lock, self._probe_lock_or_skip() as acquired:
             if not acquired or self._held:
+                return self._last_drawer_pin_high
+            if self._asb is not None:
+                if not await self._asb.probe():
+                    self._last_drawer_pin_high = None
                 return self._last_drawer_pin_high
             query = asyncio.ensure_future(hass.async_add_executor_job(self._query_pin_3))
             try:

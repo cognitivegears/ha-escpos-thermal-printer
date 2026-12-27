@@ -302,6 +302,10 @@ class EscposPrinterAdapterBase(
         finally:
             self._lock.release()
 
+    async def _too_busy_to_answer(self) -> bool:
+        """Whether a status query now would go unanswered (operation lock held)."""
+        return False
+
     def get_status(self) -> bool | None:
         """Return the current printer status."""
         return self._status
@@ -335,6 +339,8 @@ class EscposPrinterAdapterBase(
                 and now - self._last_status_query < self._status_query_ttl
             ):
                 return self._last_paper_status
+            if await self._too_busy_to_answer():
+                return self._last_paper_status  # and the cover state stays
             self._last_status_query = now
             printer: Any = None
             owned = False

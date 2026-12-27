@@ -155,13 +155,15 @@ def fake_escpos_module(request: Any, monkeypatch: pytest.MonkeyPatch) -> Generat
     # next make_bluetooth_escpos call resolves the (just-installed) fake base.
     # Drop again on teardown so a later integration test resolves the real
     # Escpos module.
-    from custom_components.escpos_printer.printer import _escpos_bluetooth
+    from custom_components.escpos_printer.printer import _escpos_bluetooth, asb_printer
 
     _escpos_bluetooth._get_bluetooth_escpos_cls.cache_clear()
+    asb_printer._asb_printer_class.cache_clear()
     try:
         yield
     finally:
         _escpos_bluetooth._get_bluetooth_escpos_cls.cache_clear()
+        asb_printer._asb_printer_class.cache_clear()
 
 
 @pytest.fixture(autouse=True)

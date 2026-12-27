@@ -2,8 +2,8 @@
 
 One coordinator per entry, created only when the sense input is enabled on
 a transport that can read status. It polls on a fixed interval (HA's
-appropriate-polling rule: the interval is not user-configurable). Users
-who want a faster reading can call ``homeassistant.update_entity``.
+appropriate-polling rule: the interval is not user-configurable), or, for
+printers that report changes themselves, is fed by an ``AsbConnection``.
 
 Lifecycle: the coordinator is bound to the config entry, so HA calls its
 ``async_shutdown`` on unload; its refresh timer only runs while an entity
@@ -18,7 +18,7 @@ from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .capabilities.drawer_sense import resolve_drawer_sense_method
@@ -30,7 +30,9 @@ from .const import (
     DOMAIN,
     DRAWER_SENSE_MODES,
     DRAWER_SENSE_OFF,
+    DRAWER_SENSE_PUSH,
 )
+from .printer.asb_connection import DEFAULT_WRITE_TIMEOUT, AsbConnection, AsbStatus
 
 if TYPE_CHECKING:
     from . import EscposConfigEntry
@@ -58,31 +60,48 @@ def drawer_sense_supported(entry: EscposConfigEntry) -> bool:
     return entry.data.get(CONF_CONNECTION_TYPE, CONNECTION_TYPE_NETWORK) in DRAWER_SENSE_TRANSPORTS
 
 
+def drawer_sense_method(entry: EscposConfigEntry) -> str | None:
+    """Resolved method (poll / push) for an enabled, supported sense input."""
+    mode = drawer_sense_mode(entry)
+    if mode == DRAWER_SENSE_OFF or not drawer_sense_supported(entry):
+        return None
+    profile = entry.options.get(CONF_PROFILE, entry.data.get(CONF_PROFILE))
+    return resolve_drawer_sense_method(mode, profile)
+
+
 def drawer_sense_enabled(entry: EscposConfigEntry) -> bool:
     """Whether this entry has a working sense input.
 
     Keepalive must stay off then: it would hold the printer's connection, and
-    the pin is never read over a print's connection.
+    polling and push each need one of their own.
     """
-    return drawer_sense_mode(entry) != DRAWER_SENSE_OFF and drawer_sense_supported(entry)
+    return drawer_sense_method(entry) is not None
 
 
 class DrawerSenseCoordinator(DataUpdateCoordinator[bool]):
-    """Polls drawer-kick pin 3. Data is True when the pin reads HIGH."""
+    """Drawer-kick pin 3. Data is True when the pin reads HIGH.
 
-    def __init__(self, hass: HomeAssistant, entry: EscposConfigEntry, adapter: Any) -> None:
+    Poll mode refreshes on a fixed interval. Push mode never schedules a
+    refresh: the ASB connection feeds readings in through
+    :meth:`async_push_status` and link loss through :meth:`async_link_down`.
+    A manual refresh (``homeassistant.update_entity``) queries over the
+    push link while it is up.
+    """
+
+    def __init__(
+        self, hass: HomeAssistant, entry: EscposConfigEntry, adapter: Any, method: str
+    ) -> None:
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN} drawer sense {entry.title}",
-            update_interval=DRAWER_SENSE_POLL_INTERVAL,
+            update_interval=None if method == DRAWER_SENSE_PUSH else DRAWER_SENSE_POLL_INTERVAL,
             # Only write state when the level actually changes.
             always_update=False,
         )
         self._adapter = adapter
-        profile = entry.options.get(CONF_PROFILE, entry.data.get(CONF_PROFILE))
-        self.method = resolve_drawer_sense_method(drawer_sense_mode(entry), profile)
+        self.method = method
 
     async def _async_update_data(self) -> bool:
         level = await self._adapter.get_drawer_pin_high(self.hass)
@@ -95,25 +114,66 @@ class DrawerSenseCoordinator(DataUpdateCoordinator[bool]):
             )
         return bool(level)
 
+    @callback
+    def async_push_status(self, status: AsbStatus) -> None:
+        """A pushed ASB block or health reply arrived (event loop)."""
+        self._adapter.push_answered(status.pin3_high)
+        if self.last_update_success and self.data == status.pin3_high:
+            return  # duplicate (the Rongta sends every block twice)
+        self.async_set_updated_data(status.pin3_high)
+
+    @callback
+    def async_link_down(self, up: bool) -> None:
+        """Link state changed; down makes the entity unavailable.
+
+        Not ``async_set_update_error``: that logs every drop at ERROR,
+        while AsbConnection already logs up/down once per sustained
+        transition at INFO (log-when-unavailable).
+        """
+        if up:
+            return
+        self._adapter._last_drawer_pin_high = None
+        if not self.last_update_success:
+            return
+        self.last_update_success = False
+        self.async_update_listeners()
+
 
 def async_setup_drawer_sense(
     hass: HomeAssistant, entry: EscposConfigEntry, adapter: Any
 ) -> DrawerSenseCoordinator | None:
-    """Build the coordinator if the sense input is enabled and supported.
+    """Build the coordinator (and, for push, the ASB connection) if enabled.
 
-    The first reading runs as an entry background task: bounded by the
-    connect timeout, cancelled by HA on unload, and unable to delay or
-    fail entry setup when the printer is off at boot.
+    Everything long-running is an entry background task, so HA cancels it
+    on unload / reload / shutdown, and none of it can delay or fail entry
+    setup when the printer is off at boot.
     """
-    if drawer_sense_mode(entry) == DRAWER_SENSE_OFF:
+    method = drawer_sense_method(entry)
+    if method is None:
+        if drawer_sense_mode(entry) != DRAWER_SENSE_OFF:
+            _LOGGER.debug(
+                "Drawer sense enabled for %s but its transport cannot read status; ignoring",
+                entry.entry_id,
+            )
         return None
-    if not drawer_sense_supported(entry):
-        _LOGGER.debug(
-            "Drawer sense enabled for %s but its transport cannot read status; ignoring",
-            entry.entry_id,
+    coordinator = DrawerSenseCoordinator(hass, entry, adapter, method)
+    if method == DRAWER_SENSE_PUSH:
+        config = adapter.config
+        connection = AsbConnection(
+            config.host,
+            config.port,
+            on_status=coordinator.async_push_status,
+            on_connected=coordinator.async_link_down,
+            line_free=adapter.push_line_free,
+            connect_timeout=min(float(config.timeout), 5.0),
+            write_timeout=max(float(config.timeout), DEFAULT_WRITE_TIMEOUT),
         )
-        return None
-    coordinator = DrawerSenseCoordinator(hass, entry, adapter)
+        adapter.attach_asb(connection)
+        entry.async_on_unload(adapter.detach_asb)
+        entry.async_create_background_task(
+            hass, connection.run(), f"{DOMAIN} status push {entry.title}"
+        )
+        return coordinator
     entry.async_create_background_task(
         hass, coordinator.async_refresh(), f"{DOMAIN} drawer sense first refresh"
     )

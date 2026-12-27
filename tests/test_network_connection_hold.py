@@ -18,7 +18,7 @@ from custom_components.escpos_printer.const import (
     CONNECTION_TYPE_NETWORK,
     DOMAIN,
 )
-from custom_components.escpos_printer.printer import network_adapter
+from custom_components.escpos_printer.printer import asb_connection, network_adapter
 from custom_components.escpos_printer.printer.config import NetworkPrinterConfig
 from custom_components.escpos_printer.printer.network_adapter import NetworkPrinterAdapter
 
@@ -216,7 +216,7 @@ def test_unanswered_data_means_the_printer_is_gone(retransmits: int, is_open: bo
     sock = MagicMock()
     sock.recv.side_effect = [b"\x12", BlockingIOError]
     sock.getsockopt.return_value = bytes([1, 0, retransmits, 0, 0, 0, 0, 0])
-    with patch.object(network_adapter.sys, "platform", "linux"):
+    with patch.object(asb_connection.sys, "platform", "linux"):
         assert network_adapter._is_open(sock) is is_open
     assert sock.recv.call_count == 2  # a reply left unread would reset the connection
 

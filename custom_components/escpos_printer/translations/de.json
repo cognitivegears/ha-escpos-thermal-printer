@@ -539,7 +539,7 @@
           "drawer_sense_invert": "Umkehren"
         },
         "data_description": {
-          "drawer_sense": "Aus: kein Sensor. Automatisch: die beste bekannte Methode für dieses Druckermodell. Abfragen: liest den Pin alle 5 Sekunden.",
+          "drawer_sense": "Aus: kein Sensor. Automatisch: die beste bekannte Methode für dieses Druckermodell (Abfragen, wenn unbekannt). Abfragen: liest den Pin alle 5 Sekunden. Push: Der Drucker meldet jede Änderung sofort über eine Verbindung, die offen bleibt (Drucke nutzen sie mit); nur manche Drucker melden Pin-Änderungen so.",
           "drawer_sense_device_class": "Wie Home Assistant die Zustände des Sensors benennt.",
           "drawer_sense_invert": "Normalerweise ist der Sensor an (offen), wenn der Schalter offen ist. Schalte das ein, wenn dein Schalter schließt, sobald die Tür aufgeht."
         }
@@ -2137,7 +2137,8 @@
       "options": {
         "off": "Aus",
         "auto": "Automatisch",
-        "poll": "Abfragen"
+        "poll": "Abfragen",
+        "push": "Push"
       }
     },
     "drawer_sense_device_class": {
