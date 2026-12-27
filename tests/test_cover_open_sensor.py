@@ -42,6 +42,7 @@ async def test_setup_creates_cover_sensor_only_for_readable_transports(connectio
     """BT/serial transports are write-only; an empty read would be a false 'closed'."""
     entry = _FakeEntry(data={CONF_CONNECTION_TYPE: connection_type})
     entry.runtime_data = MagicMock()
+    entry.runtime_data.drawer_sense = None  # sense input off (the default)
     add = MagicMock()
     await async_setup_entry(MagicMock(), entry, add)  # type: ignore[arg-type]
     entities = list(add.call_args.args[0])

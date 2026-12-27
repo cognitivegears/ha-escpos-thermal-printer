@@ -70,6 +70,11 @@ from .const import (
     RELIABILITY_PROFILE_AUTO,
     RELIABILITY_PROFILE_PRESETS,
 )
+from .drawer_sense import (
+    DrawerSenseCoordinator,
+    async_setup_drawer_sense,
+    drawer_sense_enabled,
+)
 from .printer import (
     BluetoothPrinterConfig,
     EscposPrinterAdapterBase,
@@ -99,6 +104,8 @@ class EscposRuntimeData:
 
     adapter: EscposPrinterAdapterBase
     defaults: dict[str, Any] = field(default_factory=dict)
+    # Drawer-kick sense input; None unless enabled on a supported transport.
+    drawer_sense: DrawerSenseCoordinator | None = None
 
 
 type EscposConfigEntry = ConfigEntry[EscposRuntimeData]
@@ -338,7 +345,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EscposConfigEntry) -> bo
     try:
         await adapter.start(
             hass,
-            keepalive=bool(entry.options.get(CONF_KEEPALIVE, False)),
+            keepalive=bool(entry.options.get(CONF_KEEPALIVE, False))
+            and not drawer_sense_enabled(entry),
             status_interval=int(entry.options.get(CONF_STATUS_INTERVAL, default_status_interval)),
         )
     except Exception as err:
@@ -350,6 +358,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EscposConfigEntry) -> bo
         raise ConfigEntryNotReady(
             f"Could not connect to printer: {sanitize_log_message(str(err))}"
         ) from err
+
+    entry.runtime_data.drawer_sense = async_setup_drawer_sense(hass, entry, adapter)
 
     # Note: options changes are picked up automatically — the options flow
     # extends ``OptionsFlowWithReload``, which reloads the entry when the

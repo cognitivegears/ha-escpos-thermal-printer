@@ -394,7 +394,8 @@
       "init": {
         "menu_options": {
           "settings": "Druckereinstellungen",
-          "calibrate": "Drucker kalibrieren (druckt Testseiten)"
+          "calibrate": "Drucker kalibrieren (druckt Testseiten)",
+          "drawer_port": "Schubladenanschluss (Kassenschublade / Schalteingang)"
         }
       },
       "settings": {
@@ -528,6 +529,20 @@
           "status_interval": "Wie oft der Druckerstatus abgefragt wird (0 zum Deaktivieren).",
           "allow_local_image_urls": "Erlaubt print_image_url (und den übrigen Bilddiensten), URLs abzurufen, die auf private, LAN- oder Loopback-Adressen zeigen, und Nicht-Standard-Ports zu verwenden (z. B. eine lokale Kamera, ein Frigate-Proxy auf :5000 oder deine Home-Assistant-Instanz auf :8123). Standardmäßig aus. Cloud-Metadaten- und Link-Local-Adressen bleiben auch bei aktivierter Option gesperrt."
         }
+      },
+      "drawer_port": {
+        "title": "Schubladenanschluss",
+        "description": "Der Kassenschubladen-Anschluss (RJ11/RJ12-Buchse mit der Aufschrift DK) hat einen Eingang, Pin 3. Ein Schalter zwischen Pin 3 und Pin 6 (Masse) kann als Sensor gelesen werden: der eigene Schalter einer Kassenschublade oder ein Tür- oder Fensterkontakt. Verwende nur einen potentialfreien Kontakt (einen einfachen Schalter oder Reedkontakt): Die Pins 2, 4 und 5 führen 24 V, schließe also niemals Stromkreise mit eigener Spannung an.\n\nDas Öffnen der Schublade ist eine eigene Aktion (escpos_printer.open_cash_drawer) und braucht hier keine Einrichtung.",
+        "data": {
+          "drawer_sense": "Schalteingang",
+          "drawer_sense_device_class": "Anzeigen als",
+          "drawer_sense_invert": "Umkehren"
+        },
+        "data_description": {
+          "drawer_sense": "Aus: kein Sensor. Automatisch: die beste bekannte Methode für dieses Druckermodell. Abfragen: liest den Pin alle 5 Sekunden.",
+          "drawer_sense_device_class": "Wie Home Assistant die Zustände des Sensors benennt.",
+          "drawer_sense_invert": "Normalerweise ist der Sensor an (offen), wenn der Schalter offen ist. Schalte das ein, wenn dein Schalter schließt, sobald die Tür aufgeht."
+        }
       }
     }
   },
@@ -552,6 +567,9 @@
       },
       "cover_open": {
         "name": "Abdeckung offen"
+      },
+      "drawer_sense": {
+        "name": "Schalteingang am Schubladenanschluss"
       }
     },
     "sensor": {
@@ -794,6 +812,9 @@
     },
     "ble_buffer_overrun": {
       "message": "Der BLE-Drucker hat Daten verworfen, weil sein Empfangspuffer voll war."
+    },
+    "drawer_sense_no_reply": {
+      "message": "Der Drucker hat den Zustand des Schalteingangs am Schubladenanschluss nicht gemeldet."
     }
   },
   "services": {
@@ -2110,6 +2131,22 @@
       "options": {
         "refresh": "Liste aktualisieren",
         "show_all": "Alle Geräte anzeigen"
+      }
+    },
+    "drawer_sense": {
+      "options": {
+        "off": "Aus",
+        "auto": "Automatisch",
+        "poll": "Abfragen"
+      }
+    },
+    "drawer_sense_device_class": {
+      "options": {
+        "none": "An / Aus",
+        "door": "Tür",
+        "opening": "Öffnung",
+        "window": "Fenster",
+        "garage_door": "Garagentor"
       }
     }
   }

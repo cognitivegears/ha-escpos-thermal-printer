@@ -292,3 +292,13 @@ async def test_hold_turned_off_closes_after_each_print(hass, printer):  # type: 
         assert adapter._hold_task is None
         await _until(lambda n=count: len(server.received) == n and server.open == 0)
     assert b"two" in server.received[1]
+
+
+async def test_drawer_poll_leaves_the_held_connection_alone(hass, printer):  # type: ignore[no-untyped-def]
+    adapter, server = printer
+    await adapter.print_text(hass, text="one\n")
+    assert await adapter.get_drawer_pin_high(hass) is None  # nothing read yet
+    await adapter.print_text(hass, text="two\n")
+    await _until(lambda: b"two" in server.received[0])
+    assert len(server.received) == 1
+    assert b"\x10\x04\x01" not in server.received[0]

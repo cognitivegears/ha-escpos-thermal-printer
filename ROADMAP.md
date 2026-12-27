@@ -30,15 +30,16 @@ default). The same pulse drives a 24 V relay, door strike, or buzzer; the
 action description and [services docs](docs/services.md#escpos_printeropen_cash_drawer)
 carry the 24 V safety warning.
 
-**Next: input (sense pin 3).** Hardware-tested on an Epson TM-T20II and a
-Rongta RP850 over Ethernet (see
-`docs/superpowers/specs/2026-11-30-geek-port-findings.md`). Both report the
-pin 3 level when polled (`DLE EOT 1` bit 2); only the Epson also pushes an
-ASB block when it changes. Plan: a binary_sensor with a per-printer mode
-(off / poll / push), defaulted from a table of known printers, then push
-mode on network keepalive connections. Open: USB transport (Rongta to be
-tested), Bluetooth/serial, and a way for users to report support for other
-models.
+**Shipped: input, polled (network).** A "Drawer port" options page adds a
+binary_sensor for pin 3 (`DLE EOT 1` bit 2), polled every 5 s, with a
+known-printer table choosing the method ([guide](docs/drawer-port.md)).
+Hardware-tested on an Epson TM-T20II and a Rongta RP850 over Ethernet (see
+`docs/superpowers/specs/2026-11-30-geek-port-findings.md`).
+
+**Next:** push mode (the Epson sends an ASB block on every pin 3 change) on
+network keepalive connections; the Rongta RP850 **USB test**, required
+before this item is done, then USB support; and a way for users to report
+support for other models.
 
 ### 3. Text styling: `invert`, `density`, `font` on `print_text` / `print_message` — shipped
 

@@ -21,6 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   falls back to every printer. Not available on Bluetooth LE printers. The
   pulse command was checked over Ethernet on an Epson TM-T20II and a Rongta
   RP850.
+- **Drawer port input sensor (network printers).** A new **Drawer port**
+  options page turns the drawer-kick connector's switch input (pin 3) into
+  a "Drawer port input" binary sensor: the drawer's own open switch, or any
+  door / window dry contact. Off by default. Polled every 5 seconds with a
+  1.5 s reply cap, paused while the printer is busy and for about 5 seconds
+  after, and unavailable (never guessed) when the printer doesn't answer.
+  Turning it on turns off "Keep persistent connection" for that printer.
+  Choose how it is shown (door, opening, window, garage door, or on/off) and
+  invert it if needed. USB support follows once it is hardware-tested. See
+  `docs/drawer-port.md`.
 
 ## [1.4.0] - 2026-12-26
 

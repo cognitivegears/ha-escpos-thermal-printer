@@ -21,6 +21,24 @@ CONF_DEFAULT_CUT = "default_cut"
 CONF_KEEPALIVE = "keepalive"
 CONF_HOLD_CONNECTION = "hold_connection"
 CONF_STATUS_INTERVAL = "status_interval"
+
+# Drawer-kick connector sense input (pin 3), configured on its own
+# options-flow page. Mode: off (no entity), auto (known-printer table),
+# poll. "push" joins when ASB listening lands.
+CONF_DRAWER_SENSE = "drawer_sense"
+CONF_DRAWER_SENSE_DEVICE_CLASS = "drawer_sense_device_class"
+CONF_DRAWER_SENSE_INVERT = "drawer_sense_invert"
+DRAWER_SENSE_OFF = "off"
+DRAWER_SENSE_AUTO = "auto"
+DRAWER_SENSE_POLL = "poll"
+DRAWER_SENSE_PUSH = "push"
+DRAWER_SENSE_MODES = [DRAWER_SENSE_OFF, DRAWER_SENSE_AUTO, DRAWER_SENSE_POLL]
+DRAWER_SENSE_DEVICE_CLASSES = ["none", "door", "opening", "window", "garage_door"]
+DRAWER_SENSE_OPTION_KEYS = (
+    CONF_DRAWER_SENSE,
+    CONF_DRAWER_SENSE_DEVICE_CLASS,
+    CONF_DRAWER_SENSE_INVERT,
+)
 CONF_PROFILE = "profile"
 CONF_LINE_WIDTH = "line_width"
 CONF_WIDTH_PIXELS = "width_pixels"  # per-entry image width override (overrides profile)

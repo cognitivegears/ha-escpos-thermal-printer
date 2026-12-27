@@ -15,7 +15,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from ..security import sanitize_log_message
-from .base_adapter import EscposPrinterAdapterBase, _get_network_printer
+from .base_adapter import (
+    EscposPrinterAdapterBase,
+    _conformant_status_byte,
+    _get_network_printer,
+)
 from .config import NetworkPrinterConfig
 
 _LOGGER = logging.getLogger(__name__)
@@ -26,6 +30,9 @@ _LOGGER = logging.getLogger(__name__)
 # shortcut: a printer still busy with its buffer after this long could shuffle,
 # raise it if that is ever seen.
 _HOLD_SECONDS = 5.0
+
+# Well below the poll interval, so a silent printer can't tie up the print lock.
+DRAWER_SENSE_QUERY_TIMEOUT = 1.5
 
 # Not every Python build has socket.TCP_INFO. The number is fixed on Linux.
 _LINUX_TCP_INFO = 11
@@ -77,6 +84,7 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
         self._held: list[socket.socket] = []
         self._hold_task: asyncio.Task[None] | None = None
         self._stopped = False
+        self._drawer_missed = False  # the last drawer pin query got no answer
 
     @property
     def config(self) -> NetworkPrinterConfig:
@@ -237,6 +245,70 @@ class NetworkPrinterAdapter(EscposPrinterAdapterBase):
                 self._network_config.port,
             )
         self._notify_status_change(ok)
+
+    async def get_drawer_pin_high(self, hass: HomeAssistant) -> bool | None:
+        """Read drawer-kick pin 3 (DLE EOT 1, bit 2). True = HIGH.
+
+        HIGH means the pin's pull-up wins: nothing connected, or the switch
+        between pin 3 and ground is open. ``None`` means unknown (unreachable,
+        no reply, or an invalid one); a level is never guessed.
+
+        Never uses a print's connection. A busy printer may answer late, and
+        that reply could be misread, or closing the connection to avoid it
+        could put prints out of order. So while a print runs, or its connection
+        is held for the next one, this returns the last known level. The same
+        goes for one missed answer, since a busy printer may refuse or ignore
+        the query. Two in a row mean unknown, and offline if it can't be reached.
+        """
+        # The poll lock makes a paper check wait for this one: finding the
+        # operation lock taken, it would skip and stay unknown for 5 minutes.
+        async with self._status_poll_lock, self._probe_lock_or_skip() as acquired:
+            if not acquired or self._held:
+                return self._last_drawer_pin_high
+            query = asyncio.ensure_future(hass.async_add_executor_job(self._query_pin_3))
+            try:
+                await asyncio.wait([query])
+                raw = query.result()
+            except asyncio.CancelledError:
+                # The thread can't be stopped. Keep prints waiting until its
+                # connection is closed (a few seconds at most).
+                await asyncio.wait([query])
+                query.exception()  # retrieved, so asyncio doesn't log it
+                raise
+            except OSError as err:
+                _LOGGER.debug("Drawer sense query failed: %s", sanitize_log_message(str(err)))
+                raw = b""
+                if self._drawer_missed:
+                    self._last_check = self._last_error = dt_util.utcnow()
+                    self._last_error_reason = sanitize_log_message(str(err))
+                    self._notify_status_change(False)
+            else:
+                await self._mark_success()
+            byte = _conformant_status_byte(raw)
+            if byte is not None:
+                self._last_drawer_pin_high = bool(byte & 0x04)
+            elif self._drawer_missed:
+                self._last_drawer_pin_high = None
+            self._drawer_missed = byte is None
+            return self._last_drawer_pin_high
+
+    def _query_pin_3(self) -> bytes:
+        """Ask for the printer status over a short-lived raw socket.
+
+        Not python-escpos: it logs two INFO lines per connection, which would
+        flood the log every 5 seconds. Raises only if it can't connect; no
+        answer after that reads as ``b""``.
+        """
+        with socket.create_connection(
+            (self._network_config.host, self._network_config.port),
+            timeout=min(self._network_config.timeout, 3.0),
+        ) as sock:
+            sock.settimeout(DRAWER_SENSE_QUERY_TIMEOUT)
+            try:
+                sock.sendall(b"\x10\x04\x01")
+                return sock.recv(16)
+            except OSError:
+                return b""
 
     def get_connection_info(self) -> str:
         """Return a human-readable connection info string."""

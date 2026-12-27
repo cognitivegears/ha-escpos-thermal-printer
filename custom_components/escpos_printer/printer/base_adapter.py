@@ -151,6 +151,10 @@ class EscposPrinterAdapterBase(
         self._last_latency_ms: int | None = None
         self._last_paper_status: int | None = None
         self._last_cover_status: bool | None = None
+        # Drawer-kick pin 3 level from DLE EOT 1 (True = HIGH, i.e. open
+        # circuit; None = unknown). Polled on its own cadence by the
+        # drawer-sense coordinator, not by the 5-minute paper poll.
+        self._last_drawer_pin_high: bool | None = None
         # One DLE EOT connection serves both the paper and cover pollers: a
         # repeat call inside this window returns cached values instead of
         # opening a second connection. ponytail: fixed 60s window; make it
@@ -465,6 +469,7 @@ class EscposPrinterAdapterBase(
             "last_latency_ms": self._last_latency_ms,
             "paper_status": self._last_paper_status,
             "cover_open": self._last_cover_status,
+            "drawer_pin3_high": self._last_drawer_pin_high,
             "last_error_reason": self._last_error_reason,
             "last_error_errno": self._last_error_errno,
             "default_chunk_delay_ms": self.default_chunk_delay_ms,

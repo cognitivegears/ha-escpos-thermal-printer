@@ -10,9 +10,17 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_CONNECTION_TYPE, CONNECTION_TYPE_NETWORK, CONNECTION_TYPE_USB
+from .const import (
+    CONF_CONNECTION_TYPE,
+    CONF_DRAWER_SENSE_DEVICE_CLASS,
+    CONF_DRAWER_SENSE_INVERT,
+    CONNECTION_TYPE_NETWORK,
+    CONNECTION_TYPE_USB,
+)
 from .device import build_device_info
+from .drawer_sense import DrawerSenseCoordinator
 
 if TYPE_CHECKING:
     from . import EscposConfigEntry
@@ -44,6 +52,11 @@ async def async_setup_entry(  # type: ignore[no-untyped-def]
     ):
         entities.append(EscposCoverOpenSensor(entry))
     async_add_entities(entities, update_before_add=True)
+    # Added separately: update_before_add would block setup on a printer
+    # query; the coordinator's own first refresh runs in the background.
+    drawer_sense = entry.runtime_data.drawer_sense
+    if drawer_sense is not None:
+        async_add_entities([EscposDrawerSenseSensor(entry, drawer_sense)])
 
 
 class EscposOnlineSensor(BinarySensorEntity):
@@ -153,3 +166,42 @@ class EscposCoverOpenSensor(BinarySensorEntity):
             return
         self._attr_available = True
         self._attr_is_on = status
+
+
+class EscposDrawerSenseSensor(CoordinatorEntity[DrawerSenseCoordinator], BinarySensorEntity):
+    """Drawer-kick connector pin 3, read via DLE EOT 1.
+
+    "On" means the circuit between pin 3 and ground is open (pin HIGH):
+    with a normally-open reed switch that closes when a door shuts, that
+    is "door open", matching HA's door/opening/window semantics. Invert
+    flips it for switches wired the other way.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "drawer_sense"
+
+    def __init__(self, entry: ConfigEntry, coordinator: DrawerSenseCoordinator) -> None:
+        super().__init__(coordinator)
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_drawer_sense"
+        self._invert = bool(entry.options.get(CONF_DRAWER_SENSE_INVERT, False))
+        device_class = entry.options.get(CONF_DRAWER_SENSE_DEVICE_CLASS, "none")
+        self._attr_device_class = (
+            None if device_class in (None, "none") else BinarySensorDeviceClass(device_class)
+        )
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return build_device_info(self._entry)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.data is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        # data is None until the first successful refresh.
+        level: bool | None = self.coordinator.data
+        if level is None:
+            return None
+        return level != self._invert

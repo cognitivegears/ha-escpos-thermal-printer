@@ -101,6 +101,13 @@ How often to probe the printer (seconds). Default is `0` (disabled) for network,
 - **Serial**: defaults to `300` seconds. Serial has no implicit health check from a paper-status poll the way network/USB do, so without periodic polling an unplugged printer would stay "Online" forever. The probe is a silent `os.stat` on the device path, so polling by default costs nothing.
 - **Bluetooth**: defaults to `0` (disabled), deliberately *not* the serial default, even though Bluetooth also lacks an implicit health check. A status check opens a real RFCOMM connection, and many cheap BT printers audibly beep on every connect; default-on polling would beep every 5 minutes. `60` or higher is accepted, and `1`–`59` is rejected with a form error. The integration auto-skips probes during prints, so aggressive polling has no benefit.
 
+## Drawer Port
+
+The **Drawer port** page (Configure → Drawer port, network printers) turns
+the drawer-kick connector's switch input into a binary sensor. While it is
+on, **Keep persistent connection** has no effect for that printer. See
+[drawer-port.md](drawer-port.md) for wiring, safety, and supported printers.
+
 ## Allow Local Image URLs
 
 Off by default. When enabled, `print_image_url` (and the other image services) may fetch URLs that resolve to private/LAN/loopback addresses **and** use non-standard ports, e.g. a LAN camera, a Frigate proxy on `:5000`, or your Home Assistant instance on `:8123`. By default only public addresses and ports 80/443 are allowed.

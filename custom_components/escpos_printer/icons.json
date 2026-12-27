@@ -1,7 +1,8 @@
 {
   "entity": {
     "binary_sensor": {
-      "cover_open": {"default": "mdi:printer-alert"}
+      "cover_open": {"default": "mdi:printer-alert"},
+      "drawer_sense": {"default": "mdi:electric-switch"}
     },
     "sensor": {
       "last_image_print": {"default": "mdi:image-outline"},

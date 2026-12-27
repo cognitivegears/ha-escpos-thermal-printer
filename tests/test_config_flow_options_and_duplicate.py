@@ -40,7 +40,8 @@ async def test_options_flow_shows_menu_first(hass):  # type: ignore[no-untyped-d
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] == "menu"
-    assert set(result["menu_options"]) == {"settings", "calibrate"}
+    # Network printers also get the drawer-port page (sense input).
+    assert set(result["menu_options"]) == {"settings", "calibrate", "drawer_port"}
 
     result2 = await hass.config_entries.options.async_configure(
         result["flow_id"], {"next_step_id": "settings"}
