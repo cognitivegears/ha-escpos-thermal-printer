@@ -7,62 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.4.0-beta.4] - 2026-12-26
-
-### Fixed
-
-- Prints to the Luck Jingle L2 no longer fail with "did not acknowledge the print
-  job". The printer ignored the first question sent right after connecting, so
-  Bluetooth LE status and model questions are now repeated if there is no quick
-  reply. Printing is now confirmed on an L2 with firmware V1.04.
-
-## [1.4.0-beta.3] - 2026-12-26
-
-### Added
-
-- New network printer option **Keep connection open briefly after printing**, on
-  by default. Turn it off if other devices have trouble using the printer while
-  the connection stays open for 5 seconds after a print. Prints sent close
-  together may then come out in the wrong order on some printers.
-- Bluetooth LE profile for the Luck Jingle L2 (576 dots, 304 dpi). See
-  [Bluetooth LE setup](https://github.com/cognitivegears/ha-escpos-thermal-printer/blob/v1.4.0-beta.3/docs/bluetooth.md#luck-jingle-l2).
-  Please send test reports to [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
-
-### Fixed
-
-- Bluetooth LE printers that also support Bluetooth Classic could fail to connect
-  through a local adapter, because the host tried Classic first.
-- Bluetooth LE setup no longer rejects a printer whose model name has only two
-  characters, such as the Luck Jingle L2.
-- The Bluetooth LE device list shows a printer's name when only the host's
-  Bluetooth service knows it, instead of just the address.
-- Corrected some German wording.
-
-## [1.4.0-beta.2] - 2026-12-26
-
-### Fixed
-
-- The Online sensor no longer turns back on at the next paper status check while
-  a network or USB printer is unreachable.
-- Prints sent back to back to a network printer come out in order. Some printers,
-  such as the Epson TM-T20II, shuffled them because each print used its own
-  connection. The connection now stays open for 5 seconds after each print, so
-  other devices may have to wait that long to use the printer.
-- Images and barcodes printed right after text with no newline at the end no
-  longer come out as garbage characters.
-- Emoji lines print with solid outlines instead of rough or broken dots.
-
-## [1.4.0-beta.1] - 2026-12-21
+## [1.4.0] - 2026-12-26
 
 ### Added
 
 - Print to Bluetooth LE pocket and label printers, through a local Bluetooth
   adapter or a connectable Bluetooth proxy. Add the integration and choose
   **Bluetooth Low Energy (BLE)**. See
-  [Bluetooth LE setup](docs/bluetooth.md#bluetooth-low-energy-ble).
-  Only the Crafts&Co Fichero Mini Pocket Printer (4777, firmware V3.20) profile
-  is confirmed on hardware. The Fichero D11s and Fichero 3561 profiles are not
-  yet confirmed. Please send test reports to [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
+  [Bluetooth LE setup](https://github.com/cognitivegears/ha-escpos-thermal-printer/blob/main/docs/bluetooth.md#bluetooth-low-energy-ble).
+  The Crafts&Co Fichero Mini Pocket Printer (4777, firmware V3.20) and the Luck
+  Jingle L2 (firmware V1.04) are confirmed on hardware. The Fichero D11s and
+  Fichero 3561 profiles are not yet confirmed. Please send test reports to [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
 - Scan for and pair Bluetooth Classic printers from the setup dialog, with no
   terminal commands. This needs access to the host's D-Bus (`/run/dbus`);
   without it, pair the printer on the host and enter its MAC address.
@@ -71,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `print_text_image`. Lines with emoji are printed as small images using a
   bundled monochrome font. For the first two, this is on by default
   (`emoji: auto`); set `emoji: off` to keep the old `?` behavior, or
-  `emoji: strip` to remove emoji. See [docs/emoji.md](docs/emoji.md).
+  `emoji: strip` to remove emoji. See [docs/emoji.md](https://github.com/cognitivegears/ha-escpos-thermal-printer/blob/main/docs/emoji.md).
 - German translation of the setup dialogs, options, actions and messages.
 - The shopping list blueprint can print each item's description below it. Off
   by default; turn on **Print descriptions**. A list can have up to 200 rows,
@@ -127,6 +82,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Online sensor no longer turns back on at the next paper status check while
+  a network or USB printer is unreachable.
+- Prints sent back to back to a network printer come out in order. Some printers,
+  such as the Epson TM-T20II, shuffled them because each print used its own
+  connection. The connection now stays open for 5 seconds after each print, so
+  other devices may have to wait that long to use the printer. You can turn
+  this off with **Keep connection open briefly after printing** in the
+  printer's options.
+- Images and barcodes printed right after text with no newline at the end no
+  longer come out as garbage characters.
 - **Last Print** updates right after a print, and pressing a printer button
   while the integration reloads now shows a clear message.
 - Printers with a USB serial number or a known MAC address no longer log a
@@ -1855,7 +1820,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 Earlier releases: see git history.
 
-[Unreleased]: https://github.com/cognitivegears/ha-escpos-thermal-printer/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/cognitivegears/ha-escpos-thermal-printer/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/cognitivegears/ha-escpos-thermal-printer/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/cognitivegears/ha-escpos-thermal-printer/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/cognitivegears/ha-escpos-thermal-printer/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/cognitivegears/ha-escpos-thermal-printer/compare/v1.0.0...v1.1.0
