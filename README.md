@@ -236,7 +236,7 @@ actions work the same way. They can't cut, beep or reset.
 | Printer | Paper | Tested on a real printer |
 |---------|-------|--------------------------|
 | Crafts&Co Fichero Mini Pocket Printer (4777) | Continuous, 384 dots | Yes, firmware V3.20 |
-| Luck Jingle L2 | Continuous, 576 dots (304 dpi) | Not yet confirmed |
+| Luck Jingle L2 | Continuous, 576 dots (304 dpi) | Yes, firmware V1.04 |
 | Fichero Mini Pocket Printer (3561) | Continuous, 384 dots | Not yet confirmed |
 | Fichero Label Printer (D11s) | Labels, 96 dots | Not yet confirmed |
 | Other LuckPrinter models | Continuous, 384 dots | Generic profile, may work |

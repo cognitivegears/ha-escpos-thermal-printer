@@ -6,9 +6,9 @@ These pocket and label printers are a bonus: they aren't ESC/POS printers. The
 integration draws each print as a picture and sends it with the printer's own
 commands.
 
-Only the Crafts&Co 4777 (firmware V3.20) is confirmed on hardware. The Fichero
-D11s, Fichero 3561 and Luck Jingle L2 profiles are not yet confirmed. If you try one, please
-report the result in [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
+The Crafts&Co 4777 (firmware V3.20) and Luck Jingle L2 (firmware V1.04) are
+confirmed on hardware. The Fichero D11s and Fichero 3561 profiles are not yet
+confirmed. If you try one, please report the result in [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
 
 1. Set up Home Assistant's [Bluetooth integration](https://www.home-assistant.io/integrations/bluetooth/)
    with a local adapter or a proxy that supports active connections.
@@ -70,8 +70,8 @@ the 4777 profile. The address and existing entities carry over.
 
 Choose **Luck Jingle L2** if the Bluetooth name begins with `LuckP_L2`.
 Double-press the power button to print a page that shows the name. The profile
-prints 576 dots across at 304 dpi. The width was measured on an L2 with firmware
-V1.04; printing through the finished profile is not yet confirmed.
+prints 576 dots across at 304 dpi. Text, inverted text and QR codes were
+confirmed on an L2 with firmware V1.04.
 
 The L2 supports both Bluetooth Classic and BLE. With a local adapter, the
 integration asks BlueZ 5.80 or later to connect it over BLE. If setup still says
