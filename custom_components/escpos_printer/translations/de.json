@@ -317,7 +317,7 @@
       "usb_permission_denied": "Zugriff auf das USB-Gerät verweigert. Füge unter Linux udev-Regeln hinzu oder starte mit passenden Berechtigungen. Stelle bei Docker/HAOS sicher, dass das USB-Gerät an den Container durchgereicht wird.",
       "usb_kernel_driver_active": "Für dieses USB-Gerät ist ein Kernel-Treiber aktiv. Beende andere Druckdienste oder löse den Treiber (z. B. usblp unter Linux) bzw. setze ihn auf die Sperrliste.",
       "usb_device_busy": "Das USB-Gerät ist belegt. Möglicherweise nutzt eine andere Anwendung oder ein anderer Treiber den Drucker.",
-      "usb_io_error": "USB-E/A-Fehler beim Öffnen des Geräts. Das kann vorübergehend sein (Reset, Autosuspend oder Stromproblem). Versuche es erneut oder stecke den Drucker um.",
+      "usb_io_error": "USB-E/A-Fehler beim Öffnen des Geräts. Das kann vorübergehend sein (Reset, Autosuspend oder Stromproblem). Versuche es erneut oder ziehe das USB-Kabel des Druckers ab und stecke es wieder ein.",
       "usb_device_not_found": "USB-Gerät nicht gefunden. Prüfe, ob der Drucker angeschlossen und die Hersteller-/Produkt-ID korrekt ist.",
       "usb_backend_missing": "USB-Backend (libusb) nicht gefunden. Installiere libusb auf deinem System.",
       "already_configured": "Dieser Drucker ist bereits eingerichtet.",
@@ -330,7 +330,7 @@
       "cannot_connect_bt": "Die Verbindung zum Bluetooth-Drucker ist fehlgeschlagen. Prüfe, ob das Gerät gekoppelt, eingeschaltet und in Reichweite ist.",
       "bt_unavailable": "Bluetooth Classic (AF_BLUETOOTH/RFCOMM) ist in dieser Umgebung nicht verfügbar. Bei Home Assistant Container braucht der Container dafür meist „--net=host“ sowie die Fähigkeiten NET_ADMIN und NET_RAW. Siehe die README für die Einrichtung.",
       "bt_permission_denied": "Zugriff auf den Bluetooth-Socket verweigert. Stelle sicher, dass der Home-Assistant-Prozess auf bluez zugreifen darf (unter normalem Linux meist über die Gruppe „bluetooth“).",
-      "bt_device_not_found": "Bluetooth-Gerät nicht gefunden. Koppel den Drucker zuerst mit „bluetoothctl“ auf dem Host oder über HA OS Einstellungen → System → Hardware.",
+      "bt_device_not_found": "Bluetooth-Gerät nicht gefunden. Kopple den Drucker zuerst mit „bluetoothctl“ auf dem Host oder über HA OS Einstellungen → System → Hardware.",
       "bt_host_down": "Der Bluetooth-Drucker ist nicht erreichbar. Stelle sicher, dass er eingeschaltet und in Reichweite ist und nicht gerade mit einem anderen Host verbunden ist (die meisten BT-Drucker nehmen nur eine Verbindung gleichzeitig an).",
       "bt_timeout": "Zeitüberschreitung beim Verbinden mit dem Bluetooth-Drucker. Möglicherweise schläft er – drucke einmal etwas, um ihn aufzuwecken, oder erhöhe das Zeitlimit.",
       "bt_channel_refused": "Der Drucker ist erreichbar, hat den RFCOMM-Kanal aber abgelehnt. Die meisten ESC/POS-Drucker nutzen Kanal 1 – versuche einen anderen Kanal oder prüfe mit „bluetoothctl info [MAC]“ auf dem Host den Kanal des SerialPort-Diensteintrags.",
@@ -431,7 +431,7 @@
           "keepalive": "Hält die Verbindung zwischen Druckaufträgen offen (nur Netzwerkdrucker).",
           "hold_connection": "Hält die Verbindung nach jedem Druck 5 Sekunden offen, damit kurz nacheinander gesendete Druckaufträge in der richtigen Reihenfolge herauskommen. Schalte das aus, wenn andere Geräte Probleme haben, den Drucker zu verwenden. Nur für Netzwerkdrucker.",
           "status_interval": "Wie oft der Druckerstatus abgefragt wird (0 zum Deaktivieren).",
-          "allow_local_image_urls": "Erlaubt print_image_url (und den übrigen Bilddiensten), URLs abzurufen, die auf private, LAN- oder Loopback-Adressen zeigen, und Nicht-Standard-Ports zu verwenden (z. B. eine lokale Kamera, ein Frigate-Proxy auf :5000 oder deine Home-Assistant-Instanz auf :8123). Standardmäßig aus. Cloud-Metadaten- und Link-Local-Adressen bleiben auch dann gesperrt.",
+          "allow_local_image_urls": "Erlaubt print_image_url (und den übrigen Bilddiensten), URLs abzurufen, die auf private, LAN- oder Loopback-Adressen zeigen, und Nicht-Standard-Ports zu verwenden (z. B. eine lokale Kamera, ein Frigate-Proxy auf :5000 oder deine Home-Assistant-Instanz auf :8123). Standardmäßig aus. Cloud-Metadaten- und Link-Local-Adressen bleiben auch bei aktivierter Option gesperrt.",
           "max_image_height": "Längster einzelner Bilddruck in Punkten (Zeilen) nach dem Skalieren. Bei 203 dpi sind das etwa 8 Punkte pro mm: 8192 ≈ 1,02 m, 16384 ≈ 2,05 m. Höhere Bilder werden abgelehnt, damit nicht versehentlich viel Papier verbraucht wird. Bei Aktionen, die Bilder automatisch verkleinern (auto_resize), muss auto_resize ausgeschaltet sein, um ein hohes Bild in voller Größe zu drucken. Erlaubt sind 1024–65536, Standard ist 8192.",
           "serial_write_chunk_size": "Maximale Bytes pro Schreibaufruf. Setze 128 für serielle ESPHome-/ESP32-Proxys, um Pufferüberläufe zu vermeiden. 0 deaktiviert die Aufteilung.",
           "serial_write_chunk_delay_ms": "Pause zwischen aufeinanderfolgenden Blöcken (Millisekunden). Gibt dem Empfänger Zeit, seinen Puffer zu leeren. Gilt nur bei einer Blockgröße ungleich null."
@@ -526,7 +526,7 @@
           "timeout": "Zeitlimit für den Verbindungsaufbau in Sekunden.",
           "default_align": "Standardausrichtung beim Drucken von Text.",
           "status_interval": "Wie oft der Druckerstatus abgefragt wird (0 zum Deaktivieren).",
-          "allow_local_image_urls": "Erlaubt print_image_url (und den übrigen Bilddiensten), URLs abzurufen, die auf private, LAN- oder Loopback-Adressen zeigen, und Nicht-Standard-Ports zu verwenden (z. B. eine lokale Kamera, ein Frigate-Proxy auf :5000 oder deine Home-Assistant-Instanz auf :8123). Standardmäßig aus. Cloud-Metadaten- und Link-Local-Adressen bleiben auch dann gesperrt."
+          "allow_local_image_urls": "Erlaubt print_image_url (und den übrigen Bilddiensten), URLs abzurufen, die auf private, LAN- oder Loopback-Adressen zeigen, und Nicht-Standard-Ports zu verwenden (z. B. eine lokale Kamera, ein Frigate-Proxy auf :5000 oder deine Home-Assistant-Instanz auf :8123). Standardmäßig aus. Cloud-Metadaten- und Link-Local-Adressen bleiben auch bei aktivierter Option gesperrt."
         }
       }
     }
@@ -791,10 +791,10 @@
   },
   "services": {
     "beep": {
-      "description": "Löst den Summer des Druckers aus (sofern unterstützt). Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Löst den Summer des Druckers aus (sofern unterstützt). Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "duration": {
@@ -809,10 +809,10 @@
       "name": "Piepton"
     },
     "calibration_print": {
-      "description": "Druckt ein Kalibrierblatt – ein Pixellineal plus einen Schwellenwert-Streifen – zum Abstimmen von Dither und Schwellenwert bei Bildern (nicht der Drucker-Kalibrierungsassistent – siehe die Seite zur Kalibrierung in der Dokumentation). Verbraucht ca. 10 cm Papier. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt ein Kalibrierblatt – ein Pixellineal plus einen Schwellenwert-Streifen – zum Abstimmen von Dither und Schwellenwert bei Bildern (nicht der Drucker-Kalibrierungsassistent – siehe die Seite zur Kalibrierung in der Dokumentation). Verbraucht ca. 10 cm Papier. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "cut": {
@@ -827,10 +827,10 @@
       "name": "Dither-Testblatt drucken"
     },
     "cut": {
-      "description": "Schneidet das Papier. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Schneidet das Papier. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "feed_before_cut": {
@@ -845,10 +845,10 @@
       "name": "Papier schneiden"
     },
     "feed": {
-      "description": "Schiebt das Papier um eine Anzahl Zeilen vor. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Schiebt das Papier um eine Anzahl Zeilen vor. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "lines": {
@@ -1003,7 +1003,7 @@
       "name": "Tabellen-Vorschau (ohne Papier)"
     },
     "print_barcode": {
-      "description": "Druckt einen Barcode. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt einen Barcode. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Ausrichtung des Barcodes",
@@ -1014,7 +1014,7 @@
           "name": "Barcode-Typ"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "check": {
@@ -1067,14 +1067,14 @@
       }
     },
     "print_box": {
-      "description": "Druckt Text mit druckbarem Rahmen (einfache/doppelte/ASCII-Zeichen). Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt Text mit druckbarem Rahmen (einfache/doppelte/ASCII-Zeichen). Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Textausrichtung innerhalb des Rahmens.",
           "name": "Ausrichtung"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "cut": {
@@ -1105,7 +1105,7 @@
       "name": "Rahmen drucken"
     },
     "print_camera_snapshot": {
-      "description": "Druckt eine Live-Aufnahme einer Kamera-Entität. Komfortabler Aufsatz auf print_image mit einer Kameraauswahl für eine freundlichere Oberfläche. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt eine Live-Aufnahme einer Kamera-Entität. Komfortabler Aufsatz auf print_image mit einer Kameraauswahl für eine freundlichere Oberfläche. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Ausrichtung des Bildes auf dem Papier.",
@@ -1120,7 +1120,7 @@
           "name": "Autokontrast"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "camera_entity": {
@@ -1193,7 +1193,7 @@
       }
     },
     "print_image": {
-      "description": "Druckt ein Bild aus einer URL, einem Dateipfad, camera.[id], image.[id] oder einer Base64-Daten-URI. Automationen können für dieses Feld weiterhin eine Jinja-Vorlage verwenden – HA rendert sie vor dem Dienstaufruf –, das Feld selbst ist aber eine einfache Zeichenkette und wird serverseitig nicht ausgewertet. Für eine freundlichere Oberfläche nutze die spezialisierten Dienste (Bild von URL, von Pfad, Kamera-Aufnahme, Bild-Entität) – siehe docs/images.md. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt ein Bild aus einer URL, einem Dateipfad, camera.[id], image.[id] oder einer Base64-Daten-URI. Automationen können für dieses Feld weiterhin eine Jinja-Vorlage verwenden – HA rendert sie vor dem Dienstaufruf –, das Feld selbst ist aber eine einfache Zeichenkette und wird serverseitig nicht ausgewertet. Für eine freundlichere Oberfläche nutze die spezialisierten Dienste (Bild von URL, von Pfad, Kamera-Aufnahme, Bild-Entität) – siehe docs/images.md. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Ausrichtung des Bildes auf dem Papier.",
@@ -1208,7 +1208,7 @@
           "name": "Autokontrast"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "chunk_delay_ms": {
@@ -1281,7 +1281,7 @@
       }
     },
     "print_image_entity": {
-      "description": "Druckt das aktuelle Bild einer HA-Bild-Entität (Wetterradar, ML-Overlay, erzeugtes Diagramm usw.). Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt das aktuelle Bild einer HA-Bild-Entität (Wetterradar, ML-Overlay, erzeugtes Diagramm usw.). Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Ausrichtung des Bildes auf dem Papier.",
@@ -1296,7 +1296,7 @@
           "name": "Autokontrast"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "chunk_delay_ms": {
@@ -1369,7 +1369,7 @@
       }
     },
     "print_image_path": {
-      "description": "Druckt ein Bild von einem lokalen Dateipfad. Der Pfad muss in einem der allowlist_external_dirs von Home Assistant liegen (meist /config oder /media – ergänze bei Bedarf Verzeichnisse unter homeassistant → allowlist_external_dirs in der configuration.yaml). Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt ein Bild von einem lokalen Dateipfad. Der Pfad muss in einem der allowlist_external_dirs von Home Assistant liegen (meist /config oder /media – ergänze bei Bedarf Verzeichnisse unter homeassistant → allowlist_external_dirs in der configuration.yaml). Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Ausrichtung des Bildes auf dem Papier.",
@@ -1384,7 +1384,7 @@
           "name": "Autokontrast"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "chunk_delay_ms": {
@@ -1457,7 +1457,7 @@
       }
     },
     "print_image_url": {
-      "description": "Druckt ein per HTTP(S)-URL abgerufenes Bild. SSRF-geschützt – private, Loopback- und Link-Local-Adressen werden abgelehnt. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt ein per HTTP(S)-URL abgerufenes Bild. SSRF-geschützt – private, Loopback- und Link-Local-Adressen werden abgelehnt. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Ausrichtung des Bildes auf dem Papier.",
@@ -1472,7 +1472,7 @@
           "name": "Autokontrast"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "chunk_delay_ms": {
@@ -1545,10 +1545,10 @@
       }
     },
     "print_kvtable": {
-      "description": "Druckt eine zweispaltige Beschriftungs-/Werte-Tabelle – Belegsummen, Sensorwerte, Zutatenlisten. Beschriftungen linksbündig, Werte nach „value_align“ (Standard rechts). Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt eine zweispaltige Beschriftungs-/Werte-Tabelle – Belegsummen, Sensorwerte, Zutatenlisten. Beschriftungen linksbündig, Werte nach „value_align“ (Standard rechts). Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "cut": {
@@ -1723,14 +1723,14 @@
       }
     },
     "print_qr": {
-      "description": "Druckt einen QR-Code. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt einen QR-Code. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Ausrichtung des QR-Codes",
           "name": "Ausrichtung"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "cut": {
@@ -1761,10 +1761,10 @@
       "name": "QR-Code drucken"
     },
     "print_separator": {
-      "description": "Druckt eine einzelne Zierlinie aus einem wiederholten Zeichen, das die Zeilenbreite des Druckers füllt. Beispiele – „-“ für eine einfache Linie, „=“ für eine kräftige Linie, „*“ oder „_“ für Zierbalken. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt eine einzelne Zierlinie aus einem wiederholten Zeichen, das die Zeilenbreite des Druckers füllt. Beispiele – „-“ für eine einfache Linie, „=“ für eine kräftige Linie, „*“ oder „_“ für Zierbalken. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "char": {
@@ -1791,10 +1791,10 @@
       "name": "Trennlinie drucken"
     },
     "print_table": {
-      "description": "Druckt eine mehrspaltige Tabelle (im Belegstil) mit optionalem Rahmen und Kopfzeile. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt eine mehrspaltige Tabelle (im Belegstil) mit optionalem Rahmen und Kopfzeile. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "column_aligns": {
@@ -1837,7 +1837,7 @@
       "name": "Tabelle drucken"
     },
     "print_text": {
-      "description": "Druckt Text mit Rohkodierung auf dem ESC/POS-Drucker. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt Text mit Rohkodierung auf dem ESC/POS-Drucker. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Textausrichtung",
@@ -1848,7 +1848,7 @@
           "name": "Fett"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "cut": {
@@ -1899,14 +1899,14 @@
       "name": "Text drucken (Rohkodierung)"
     },
     "print_text_image": {
-      "description": "Rendert Text als Bitmap mit einer eigenen TTF-/OTF-Schrift, optionaler Drehung und beliebiger Punktgröße. Das Bild wird mit derselben Dither-/Schwellenwert-Verarbeitung wie print_image gedruckt. Nutze das, wenn du größeren oder gestalteten Text brauchst, als es die eingebaute 32-Spalten-Schrift des Druckers erlaubt. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Rendert Text als Bitmap mit einer eigenen TTF-/OTF-Schrift, optionaler Drehung und beliebiger Punktgröße. Das Bild wird mit derselben Dither-/Schwellenwert-Verarbeitung wie print_image gedruckt. Nutze das, wenn du größeren oder gestalteten Text brauchst, als es die eingebaute 32-Spalten-Schrift des Druckers erlaubt. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Horizontale Ausrichtung jeder gerenderten Zeile innerhalb der Zeichenfläche.",
           "name": "Ausrichtung"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "cut": {
@@ -1999,7 +1999,7 @@
       }
     },
     "print_text_utf8": {
-      "description": "Druckt UTF-8-Text mit automatischer Umwandlung in die Codepage des Druckers. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veralteter Rückfall).",
+      "description": "Druckt UTF-8-Text mit automatischer Umwandlung in die Codepage des Druckers. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel wird auf allen eingerichteten Druckern gedruckt (veraltetes Verhalten).",
       "fields": {
         "align": {
           "description": "Textausrichtung",
@@ -2010,7 +2010,7 @@
           "name": "Fett"
         },
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         },
         "cut": {
@@ -2061,10 +2061,10 @@
       "name": "Text drucken (UTF-8)"
     },
     "reset": {
-      "description": "Initialisiert den Drucker neu (ESC @): leert den Eingabepuffer und setzt Textformatierung, Zeilenabstand und Zeichenkodierung auf die Einschaltwerte zurück. Hilft, wenn ein Drucker nach einem abgebrochenen Druck im falschen Modus hängt. Papier wird weder vorgeschoben noch geschnitten. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel werden alle eingerichteten Drucker zurückgesetzt (veralteter Rückfall).",
+      "description": "Initialisiert den Drucker neu (ESC @): leert den Eingabepuffer und setzt Textformatierung, Zeilenabstand und Zeichenkodierung auf die Einschaltwerte zurück. Hilft, wenn ein Drucker nach einem abgebrochenen Druck im falschen Modus hängt. Papier wird weder vorgeschoben noch geschnitten. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label. Ohne Ziel werden alle eingerichteten Drucker zurückgesetzt (veraltetes Verhalten).",
       "fields": {
         "broadcast": {
-          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieser stillschweigende Rückfall ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
+          "description": "Druckt ausdrücklich auf allen eingerichteten Druckern. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Auch ohne Ziel und ohne Broadcast wird auf allen Druckern gedruckt, dieses stillschweigende Verhalten ist aber veraltet und entfällt in 2.0.0 – wähle ein Ziel oder setze broadcast: true.",
           "name": "Broadcast"
         }
       },
