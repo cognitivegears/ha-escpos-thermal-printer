@@ -1,6 +1,6 @@
 # Services
 
-The integration registers these services. All printer services accept Home Assistant's standard `target:` block (devices, entities, areas, floors, labels — new in 1.2.0) and continue to accept the legacy `device_id` field in `data:` — existing automations need no changes. A `broadcast: true` flag explicitly prints to every configured printer (`broadcast` and any target are mutually exclusive). Omitting both also prints to all printers, but that implicit fallback is deprecated and will be removed in 2.0.0 — logging a warning when more than one printer is configured until then. See [multi-printer.md](multi-printer.md).
+The integration registers these services. All printer services accept Home Assistant's standard `target:` block (devices, entities, areas, floors, labels — new in 1.2.0) and continue to accept the legacy `device_id` field in `data:` — existing automations need no changes. A `broadcast: true` flag explicitly prints to every configured printer (`broadcast` and any target are mutually exclusive). Omitting both also prints to all printers, but that implicit fallback is deprecated and will be removed in 2.0.0 — logging a warning when more than one printer is configured until then. `open_cash_drawer` is the exception: it always needs a target or `broadcast: true`. See [multi-printer.md](multi-printer.md).
 
 ## escpos_printer.print_text
 
@@ -316,6 +316,12 @@ drawer solenoid, so the action works as a timed trigger for those too.
 > signals. Never connect them directly to a microcontroller or other logic
 > input, and never short pin 4 to ground (it can blow the printer's fuse).
 > The output is pulse-only: there is no way to hold a pin on.
+
+> **Don't rely on this to secure a door.** A successful call means the command
+> was sent, not that anything opened. If a network printer drops off just as the
+> pulse is sent, the pulse can arrive late, once the connection comes back.
+> Don't retry automatically after an error either: with several printers, the
+> ones that worked would pulse again.
 
 ## escpos_printer.calibration_print
 

@@ -80,6 +80,21 @@ async def test_back_to_back_prints_share_one_connection_in_order(hass, printer):
     assert positions == sorted(positions)
 
 
+async def test_drawer_pulse_shares_the_connection_and_keeps_the_open_line(hass, printer):  # type: ignore[no-untyped-def]
+    adapter, server = printer
+    await adapter.print_text(hass, text="receipt")
+    assert adapter._line_open
+    await adapter.open_cash_drawer(hass)
+    assert adapter._line_open  # the pulse doesn't end the line
+    await adapter.print_text(hass, text="next\n")
+    await _until(lambda: bool(server.received) and b"next" in server.received[0])
+
+    assert len(server.received) == 1
+    data = bytes(server.received[0])
+    assert data.count(b"\x1bp\x00\x32\x32") == 1
+    assert data.index(b"receipt") < data.index(b"\x1bp\x00") < data.index(b"next")
+
+
 async def test_encoding_override_does_not_reach_the_next_print(hass, printer):  # type: ignore[no-untyped-def]
     adapter, server = printer
     await adapter.print_text(hass, text="é\n", encoding="CP1252")

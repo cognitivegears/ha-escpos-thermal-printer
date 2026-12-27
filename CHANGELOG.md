@@ -19,7 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   button is disabled by default because most printers have nothing on the
   drawer port. The action needs a target or `broadcast: true`; it never
   falls back to every printer. Not available on Bluetooth LE printers. The
-  pulse was checked on an Epson TM-T20II and a Rongta RP850.
+  pulse command was checked over Ethernet on an Epson TM-T20II and a Rongta
+  RP850.
 
 ## [1.4.0] - 2026-12-26
 
