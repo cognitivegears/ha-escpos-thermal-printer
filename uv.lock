@@ -1340,7 +1340,7 @@ wheels = [
 
 [[package]]
 name = "ha-escpos-thermal-printer"
-version = "1.4.0b2"
+version = "1.4.0b3"
 source = { editable = "." }
 dependencies = [
     { name = "dbus-fast" },

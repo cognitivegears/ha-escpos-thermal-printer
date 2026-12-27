@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0-beta.3] - 2026-12-26
+
+### Added
+
+- New network printer option **Keep connection open briefly after printing**, on
+  by default. Turn it off if other devices have trouble using the printer while
+  the connection stays open for 5 seconds after a print. Prints sent close
+  together may then come out in the wrong order on some printers.
+- Bluetooth LE profile for the Luck Jingle L2 (576 dots, 304 dpi). See
+  [Bluetooth LE setup](https://github.com/cognitivegears/ha-escpos-thermal-printer/blob/v1.4.0-beta.3/docs/bluetooth.md#luck-jingle-l2).
+  Please send test reports to [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
+
+### Fixed
+
+- Bluetooth LE printers that also support Bluetooth Classic could fail to connect
+  through a local adapter, because the host tried Classic first.
+- Bluetooth LE setup no longer rejects a printer whose model name has only two
+  characters, such as the Luck Jingle L2.
+- The Bluetooth LE device list shows a printer's name when only the host's
+  Bluetooth service knows it, instead of just the address.
+- Corrected some German wording.
+
 ## [1.4.0-beta.2] - 2026-12-26
 
 ### Fixed
