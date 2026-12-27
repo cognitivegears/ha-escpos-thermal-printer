@@ -541,7 +541,8 @@
       "feed": "Papier vorschieben",
       "cut": "Papier schneiden",
       "beep": "Piepton",
-      "reset": "Drucker zurücksetzen"
+      "reset": "Drucker zurücksetzen",
+      "open_cash_drawer": "Kassenschublade öffnen"
     }
   },
   "entity": {
@@ -584,6 +585,9 @@
       },
       "sample_print": {
         "name": "Beispiel-Testdruck"
+      },
+      "open_cash_drawer": {
+        "name": "Kassenschublade öffnen"
       }
     }
   },
@@ -731,6 +735,9 @@
     "numeric_out_of_range": {
       "message": "{field} muss zwischen {min} und {max} liegen."
     },
+    "invalid_drawer_pin": {
+      "message": "Schubladen-Pin {pin} ist ungültig. Verwende Pin 2 oder Pin 5."
+    },
     "image_source_empty": {
       "message": "Die Bildquelle muss eine nicht leere Zeichenkette sein."
     },
@@ -857,6 +864,24 @@
         }
       },
       "name": "Papier vorschieben"
+    },
+    "open_cash_drawer": {
+      "description": "Sendet einen Impuls an den Kassenschubladen-Anschluss des Druckers (RJ11/RJ12-Buchse mit der Aufschrift DK), um eine Kassenschublade zu öffnen. Derselbe Impuls kann ein 24-V-Relais, einen Türöffner oder einen Summer schalten, der zwischen Pin 4 (+24 V) und dem gewählten Pin angeschlossen ist. Die Pins schalten 24 V für Magnetspulen: Schließe sie niemals an Logikeingänge an. Wähle ein Ziel – Druckergerät, Entität, Bereich, Etage oder Label – oder setze broadcast: true. Ohne diese Angabe passiert nichts.",
+      "fields": {
+        "broadcast": {
+          "description": "Sendet den Impuls ausdrücklich an alle eingerichteten Drucker. Schließt jedes Ziel (Gerät, Entität, Bereich, Etage oder Label) aus. Diese Aktion braucht entweder ein Ziel oder broadcast: true.",
+          "name": "Broadcast"
+        },
+        "pin": {
+          "description": "Pin, der den Impuls bekommt. Pin 2 ist der übliche Pin für Kassenschubladen, Pin 5 der zweite Ausgang (für eine zweite Schublade oder ein anderes Gerät).",
+          "name": "Pin"
+        },
+        "pulse_ms": {
+          "description": "Wie lange der Pin eingeschaltet bleibt, in Millisekunden (in Schritten von 2 ms). 100 ms öffnen die meisten Schubladen.",
+          "name": "Impulslänge"
+        }
+      },
+      "name": "Kassenschublade öffnen"
     },
     "preview_box": {
       "description": "Führt die Layout-Verarbeitung von print_box aus und schreibt den gerenderten Text in eine .txt-Datei, OHNE zu drucken. So kannst du Rahmen, Abstände und Breite ausprobieren, ohne Papier zu verbrauchen. Die Felder für Schnitt und Vorschub fehlen absichtlich – eine Textdatei hat kein Papier. Gibt path, width, line_count und codepage als Antwortdaten des Dienstes zurück – aktiviere in den Entwicklerwerkzeugen „Antwortdaten zurückgeben“, um die Werte zu sehen.",

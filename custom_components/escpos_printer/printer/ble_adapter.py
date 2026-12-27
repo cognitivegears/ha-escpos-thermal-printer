@@ -15,7 +15,7 @@ from PIL import Image, ImageChops, ImageOps
 import qrcode
 
 from ..const import DOMAIN
-from ..security import MAX_PROCESSED_HEIGHT, sanitize_log_message
+from ..security import DEFAULT_DRAWER_PULSE_MS, MAX_PROCESSED_HEIGHT, sanitize_log_message
 from ..text_effects.font_render import render_text_image
 from .base_adapter import EscposPrinterAdapterBase
 from .ble_transport import (
@@ -312,4 +312,10 @@ class BlePrinterAdapter(EscposPrinterAdapterBase):
 
     async def beep(self, hass: HomeAssistant, *, times: int = 2, duration: int = 4) -> None:
         """Report that this printer has no supported beep command."""
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ble_unsupported")
+
+    async def open_cash_drawer(
+        self, hass: HomeAssistant, *, pin: int = 2, pulse_ms: int = DEFAULT_DRAWER_PULSE_MS
+    ) -> None:
+        """Report that this printer has no drawer port."""
         raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ble_unsupported")

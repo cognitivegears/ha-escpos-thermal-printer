@@ -541,7 +541,8 @@
       "feed": "Feed Paper",
       "cut": "Cut Paper",
       "beep": "Beep",
-      "reset": "Reset Printer"
+      "reset": "Reset Printer",
+      "open_cash_drawer": "Open Cash Drawer"
     }
   },
   "entity": {
@@ -584,6 +585,9 @@
       },
       "sample_print": {
         "name": "Sample test print"
+      },
+      "open_cash_drawer": {
+        "name": "Open cash drawer"
       }
     }
   },
@@ -731,6 +735,9 @@
     "numeric_out_of_range": {
       "message": "{field} must be between {min} and {max}."
     },
+    "invalid_drawer_pin": {
+      "message": "Drawer pin {pin} is not valid; use pin 2 or pin 5."
+    },
     "image_source_empty": {
       "message": "Image source must be a non-empty string."
     },
@@ -857,6 +864,24 @@
         }
       },
       "name": "Feed Paper"
+    },
+    "open_cash_drawer": {
+      "description": "Fire one pulse on the printer's drawer-kick connector (the RJ11/RJ12 port marked DK) to open a cash drawer. The same pulse can drive a 24 V relay, door strike, or buzzer wired between pin 4 (+24 V) and the selected pin. The pins switch 24 V solenoid power: never connect them to logic-level inputs. Select a target — printer device, entity, area, floor, or label — or set broadcast: true. Nothing happens without one.",
+      "fields": {
+        "broadcast": {
+          "description": "Explicitly pulse the drawer port of every configured printer. Mutually exclusive with any target (device, entity, area, floor, or label). This action needs either a target or broadcast: true.",
+          "name": "Broadcast"
+        },
+        "pin": {
+          "description": "Connector pin to pulse. Pin 2 is the standard cash drawer pin; pin 5 is the second drive output (a second drawer, or another device).",
+          "name": "Pin"
+        },
+        "pulse_ms": {
+          "description": "How long the pin stays on, in milliseconds (2 ms steps). 100 ms opens most drawers.",
+          "name": "Pulse Length"
+        }
+      },
+      "name": "Open Cash Drawer"
     },
     "preview_box": {
       "description": "Run the print_box layout pipeline and write the rendered text to a .txt file WITHOUT printing it. Lets you iterate on borders, padding, and width without burning paper. The cut/feed fields are deliberately omitted — a text file has no paper. Returns path, width, line_count, and codepage as service response data — enable \"Return response data\" in Developer Tools to see the values.",

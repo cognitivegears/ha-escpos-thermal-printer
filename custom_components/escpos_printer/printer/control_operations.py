@@ -5,12 +5,18 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from escpos.constants import GS
+from escpos.constants import ESC, GS
+from homeassistant.exceptions import ServiceValidationError
 
+from ..const import DOMAIN
 from ..security import (
+    DEFAULT_DRAWER_PULSE_MS,
+    DRAWER_PINS,
     MAX_BEEP_DURATION,
     MAX_BEEP_TIMES,
+    MAX_DRAWER_PULSE_MS,
     MAX_FEED_LINES,
+    MIN_DRAWER_PULSE_MS,
     validate_numeric_input,
 )
 from .mapping_utils import map_cut
@@ -22,7 +28,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class ControlOperationsMixin:
-    """Mixin providing feed, cut, beep, and reset methods."""
+    """Mixin providing feed, cut, beep, reset, and cash-drawer methods."""
 
     # These attributes are expected from the base class
     _keepalive: bool
@@ -206,6 +212,59 @@ class ControlOperationsMixin:
             try:
                 await hass.async_add_executor_job(_reset_inner, printer)
                 self._line_open = False  # ESC @ discards the line buffer
+                failed = False
+            finally:
+                await self._release_printer(hass, printer, owned=owned, failed=failed)
+        await self._mark_success()
+
+    async def open_cash_drawer(
+        self,
+        hass: HomeAssistant,
+        *,
+        pin: int = 2,
+        pulse_ms: int = DEFAULT_DRAWER_PULSE_MS,
+    ) -> None:
+        """Fire one pulse on a drawer-kick connector pin (ESC p m t1 t2).
+
+        Pin 2 or 5 is pulled to ground for ``pulse_ms`` (2 ms resolution),
+        energising whatever sits between it and pin 4 (+24 V): a cash
+        drawer solenoid, or a relay coil for other uses. Pulse-only by
+        design; the printer has no level-hold output.
+
+        No ESC @ is sent first: it would reset print modes behind
+        python-escpos's back (its codepage tracking would go stale on a
+        keepalive connection) and can discard unprinted buffer data.
+        Doesn't move paper, so ``_last_print`` is not stamped.
+        """
+        try:
+            pin_v = int(pin)
+        except TypeError, ValueError:
+            pin_v = -1
+        if pin_v not in DRAWER_PINS:
+            raise ServiceValidationError(
+                f"pin must be one of {DRAWER_PINS}",
+                translation_domain=DOMAIN,
+                translation_key="invalid_drawer_pin",
+                translation_placeholders={"pin": str(pin)},
+            )
+        pulse_v = validate_numeric_input(
+            pulse_ms, MIN_DRAWER_PULSE_MS, MAX_DRAWER_PULSE_MS, "pulse_ms"
+        )
+        # ESC p: m selects the pin (0 = pin 2, 1 = pin 5); t1 / t2 are the
+        # on / off times in 2 ms units. Off time = on time keeps back-to-back
+        # pulses from merging (Epson treats t2 < t1 as t2 = t1 anyway).
+        units = max(1, min(255, pulse_v // 2))
+        command = ESC + b"p" + bytes([0 if pin_v == 2 else 1, units, units])
+
+        def _pulse_inner(printer: Any) -> None:
+            _LOGGER.debug("Drawer pulse: pin=%s on=%sms", pin_v, units * 2)
+            printer._raw(command)
+
+        async with self._lock:
+            printer, owned = await self._acquire_printer_or_offline(hass)
+            failed = True
+            try:
+                await hass.async_add_executor_job(_pulse_inner, printer)
                 failed = False
             finally:
                 await self._release_printer(hass, printer, owned=owned, failed=failed)
