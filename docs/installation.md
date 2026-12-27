@@ -22,7 +22,8 @@ After install, **Settings** → **Devices & services** → **Add Integration** �
 
 - **Network (TCP/IP)**: for printers with Ethernet/WiFi
 - **USB**: for direct-attached printers (auto-discovery for known vendor IDs)
-- **Bluetooth (RFCOMM)**: for portable battery-powered printers; **pair on the host first**
+- **Bluetooth (RFCOMM)**: for portable battery-powered printers; the setup dialog can scan for and pair them
+- **Bluetooth Low Energy (BLE)**: for the [supported pocket and label printers](bluetooth.md#bluetooth-low-energy-ble), which don't use ESC/POS
 - **Serial (UART/RS-232)**: for direct cable connections and ESPHome serial proxies
 
 Then follow the connection-specific guide:

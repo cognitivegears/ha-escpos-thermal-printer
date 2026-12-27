@@ -39,6 +39,7 @@ start printing in minutes.
 - 35+ printer profiles with automatic feature detection, plus 23 rebadged/clone models available directly as "(compatible)" dropdown entries
 - Guided calibration wizard: prints test pages to measure image implementation, paper width, columns, and codepage, then saves them for you ([guide](docs/calibration.md))
 - Device page offers Feed / Cut / Beep / Sample test print buttons, and new printers get a Settings → Repairs suggestion linking to the calibration wizard
+- Bonus: prints to some Bluetooth LE pocket and label printers that don't speak ESC/POS ([list](#bonus-bluetooth-le-pocket-and-label-printers))
 - Full UI configuration, no YAML required
 
 ## Quick Start
@@ -55,7 +56,7 @@ start printing in minutes.
 - **USB printers:** Connected directly to your Home Assistant host (requires libusb)
 - **Bluetooth printers:** Linux host with kernel `AF_BLUETOOTH` support;
   pairing happens in the setup dialog (scan, pair, trust). See [Bluetooth printers](docs/bluetooth.md).
-- **Bluetooth LE printers:** Use a local adapter or a connectable Bluetooth proxy.
+- **Bluetooth LE pocket and label printers:** Use a local adapter or a connectable Bluetooth proxy.
   [Bluetooth LE setup](docs/bluetooth.md#bluetooth-low-energy-ble)
 - **Serial printers:** Linux host with serial port access (`dialout` group); or use
   an ESPHome serial proxy over the network. See [Serial printers](docs/serial.md).
@@ -225,6 +226,24 @@ This integration works with any printer supported by
 - Citizen (CT-S2000, CT-S310, CT-S601, etc.)
 - Most generic 58mm and 80mm thermal receipt printers
 
+### Bonus: Bluetooth LE pocket and label printers
+
+New in 1.4.0. These small app-driven printers aren't really ESC/POS printers:
+they only print pictures, using their own commands. The integration draws your
+text, QR codes, barcodes and images as a picture and sends that, so most print
+actions work the same way. They can't cut, beep or reset.
+
+| Printer | Paper | Tested on a real printer |
+|---------|-------|--------------------------|
+| Crafts&Co Fichero Mini Pocket Printer (4777) | Continuous, 384 dots | Yes, firmware V3.20 |
+| Luck Jingle L2 | Continuous, 576 dots (304 dpi) | Not yet confirmed |
+| Fichero Mini Pocket Printer (3561) | Continuous, 384 dots | Not yet confirmed |
+| Fichero Label Printer (D11s) | Labels, 96 dots | Not yet confirmed |
+| Other LuckPrinter models | Continuous, 384 dots | Generic profile, may work |
+
+See [Bluetooth LE setup](docs/bluetooth.md#bluetooth-low-energy-ble). Tried one?
+Please report it in [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
+
 ## Bluetooth (RFCOMM) printers
 
 Cheap thermal printers (Netum, MUNBYN, POS-58 generics, Phomemo Classic line, etc.) connect over **Bluetooth Classic / RFCOMM**. The setup dialog scans for the printer, pairs it and marks it trusted, so there is no terminal work; the integration then opens a raw RFCOMM socket to it. Hosts without D-Bus access can still pair by hand and enter the MAC address. Bluetooth Classic is plaintext by default, so don't route sensitive content (OTPs, 2FA codes, door logs) to a BT printer.
@@ -268,7 +287,7 @@ See [`blueprints/README.md`](blueprints/README.md) for import instructions, per-
 | [Calibration](docs/calibration.md) | Guided wizard that measures and saves your printer's settings |
 | [Network printers](docs/network.md) | TCP/IP setup |
 | [USB printers](docs/usb.md) | USB setup, permissions, container pass-through |
-| [Bluetooth printers](docs/bluetooth.md) | Pairing, RFCOMM, container caveats |
+| [Bluetooth printers](docs/bluetooth.md) | Bluetooth LE pocket and label printers, pairing, RFCOMM, container caveats |
 | [Emoji](docs/emoji.md) | Printing emoji, the `emoji` option |
 | [Serial printers](docs/serial.md) | Serial/UART setup, ESPHome proxy, write chunking |
 | [Services](docs/services.md) | Service parameter reference |

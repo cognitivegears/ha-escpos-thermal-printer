@@ -61,7 +61,7 @@ should understand what is and isn't enforced. Cross-linked from
 
 ## Bluetooth (RFCOMM) printers
 
-- **Pair on the host first.** The integration does not initiate pairing. It only opens RFCOMM sockets to already-paired devices.
+- **Pairing from the setup dialog needs D-Bus.** Without access to the host's `/run/dbus`, [pair the printer on the host](bluetooth.md#pairing-by-hand-fallback) and enter its MAC address.
 - **One client at a time.** RFCOMM is single-session. The integration auto-skips status probes during prints; aggressive `status_interval` settings hurt rather than help.
 - **Plaintext over the air.** Bluetooth Classic SPP with no PIN or PIN `0000` is unencrypted. Don't route OTPs, 2FA codes, or other sensitive content to a BT printer.
 - **`status_interval` floor of 60s (enforced).** Cheap BT printers beep on every connect; aggressive polling competes with in-flight prints. `0` disables polling, `1`–`59` is rejected with a form error, `60`+ is accepted.
@@ -69,6 +69,12 @@ should understand what is and isn't enforced. Cross-linked from
 - **Container caveats.** HA Container needs `--net=host` + `NET_ADMIN` + `NET_RAW` + `/run/dbus` mount. Or use the `socat` host-bridge fallback (see README).
 - **Battery sensor only when bluez exposes it.** Most cheap thermal printers don't expose `org.bluez.Battery1`; the sensor stays unavailable for those.
 - **No paper status sensor.** The Bluetooth and serial transports are write-only in this integration, and an empty status read would misreport as "plenty of paper", so those connection types don't create the sensor (network/USB only).
+
+## Bluetooth LE pocket and label printers
+
+- **Not ESC/POS printers.** Everything prints as a picture. Cut, beep and reset are not available, and `line_height` is ignored.
+- **Only listed models have a profile.** See [Bluetooth LE setup](bluetooth.md#bluetooth-low-energy-ble).
+- **No paper status or cover sensor.**
 
 ## Codepage / character set
 

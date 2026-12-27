@@ -2,6 +2,10 @@
 
 ## Bluetooth Low Energy (BLE)
 
+These pocket and label printers are a bonus: they aren't ESC/POS printers. The
+integration draws each print as a picture and sends it with the printer's own
+commands.
+
 Only the Crafts&Co 4777 (firmware V3.20) is confirmed on hardware. The Fichero
 D11s, Fichero 3561 and Luck Jingle L2 profiles are not yet confirmed. If you try one, please
 report the result in [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
