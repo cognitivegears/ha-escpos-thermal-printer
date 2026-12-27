@@ -27,6 +27,8 @@ from ..const import (
     ATTR_IMAGE,
     ATTR_LINES,
     ATTR_MODE,
+    ATTR_PIN,
+    ATTR_PULSE_MS,
     ATTR_SIZE,
     ATTR_TEXT,
     ATTR_TIMES,
@@ -35,11 +37,13 @@ from ..const import (
     DEFAULT_CODEPAGE,
     DOMAIN,
 )
+from ..security import DEFAULT_DRAWER_PULSE_MS
 from ..text_utils import transcode_to_codepage
 from .constants import (
     ACTION_BEEP,
     ACTION_CUT,
     ACTION_FEED,
+    ACTION_OPEN_CASH_DRAWER,
     ACTION_PRINT_BARCODE,
     ACTION_PRINT_IMAGE,
     ACTION_PRINT_QR,
@@ -110,6 +114,12 @@ async def async_call_action_from_config(
         )
     elif action_type == ACTION_RESET:
         await adapter.reset(hass)
+    elif action_type == ACTION_OPEN_CASH_DRAWER:
+        await adapter.open_cash_drawer(
+            hass,
+            pin=config.get(ATTR_PIN, 2),
+            pulse_ms=config.get(ATTR_PULSE_MS, DEFAULT_DRAWER_PULSE_MS),
+        )
 
 
 async def _call_print_text_utf8(

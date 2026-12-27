@@ -72,7 +72,7 @@ should understand what is and isn't enforced. Cross-linked from
 
 ## Bluetooth LE pocket and label printers
 
-- **Not ESC/POS printers.** Everything prints as a picture. Cut, beep and reset are not available, and `line_height` is ignored.
+- **Not ESC/POS printers.** Everything prints as a picture. Cut, beep, reset and the cash drawer are not available, and `line_height` is ignored.
 - **Only listed models have a profile.** See [Bluetooth LE setup](bluetooth.md#bluetooth-low-energy-ble).
 - **No paper status or cover sensor.**
 

@@ -35,6 +35,7 @@ start printing in minutes.
 - Last-print timestamp sensor: automate on "no receipt printed today"
 - Image-print diagnostics sensor: success/failure counts and last-print details for tuning image options ([guide](docs/images.md#diagnostics-sensor))
 - Buzzer/beeper support
+- Cash drawer kick (pin 2 or 5, configurable pulse), also usable as a timed 24 V trigger for a relay or door strike ([details](docs/services.md#escpos_printeropen_cash_drawer))
 - UTF-8 text with automatic character conversion
 - 35+ printer profiles with automatic feature detection, plus 23 rebadged/clone models available directly as "(compatible)" dropdown entries
 - Guided calibration wizard: prints test pages to measure image implementation, paper width, columns, and codepage, then saves them for you ([guide](docs/calibration.md))
@@ -215,6 +216,7 @@ For ready-to-import scripts and automations see the
 | `escpos_printer.cut` | Cut paper |
 | `escpos_printer.beep` | Sound the buzzer |
 | `escpos_printer.reset` | Re-initialise a printer stuck in a wrong mode (ESC @) |
+| `escpos_printer.open_cash_drawer` | Pulse the drawer-kick port to open a cash drawer (or trigger a 24 V relay) |
 
 ## Supported Printers
 
@@ -231,7 +233,7 @@ This integration works with any printer supported by
 New in 1.4.0. These small app-driven printers aren't really ESC/POS printers:
 they only print pictures, using their own commands. The integration draws your
 text, QR codes, barcodes and images as a picture and sends that, so most print
-actions work the same way. They can't cut, beep or reset.
+actions work the same way. They can't cut, beep, reset or open a cash drawer.
 
 | Printer | Paper | Tested on a real printer |
 |---------|-------|--------------------------|

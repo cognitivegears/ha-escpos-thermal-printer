@@ -12,6 +12,7 @@ from ..const import (
     SERVICE_CALIBRATION_PRINT,
     SERVICE_CUT,
     SERVICE_FEED,
+    SERVICE_OPEN_CASH_DRAWER,
     SERVICE_PREVIEW_BOX,
     SERVICE_PREVIEW_IMAGE,
     SERVICE_PREVIEW_TABLE,
@@ -31,7 +32,13 @@ from ..const import (
     SERVICE_PRINT_TEXT_UTF8,
     SERVICE_RESET,
 )
-from .control_handlers import handle_beep, handle_cut, handle_feed, handle_reset
+from .control_handlers import (
+    handle_beep,
+    handle_cut,
+    handle_feed,
+    handle_open_cash_drawer,
+    handle_reset,
+)
 from .print_handlers import (
     handle_calibration_print,
     handle_preview_box,
@@ -57,6 +64,7 @@ from .schemas import (
     CALIBRATION_PRINT_SCHEMA,
     CUT_SCHEMA,
     FEED_SCHEMA,
+    OPEN_CASH_DRAWER_SCHEMA,
     PREVIEW_BOX_SCHEMA,
     PREVIEW_IMAGE_SCHEMA,
     PREVIEW_TABLE_SCHEMA,
@@ -265,6 +273,14 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     )
     _LOGGER.debug("Registered service %s.%s", DOMAIN, SERVICE_RESET)
 
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_OPEN_CASH_DRAWER,
+        handle_open_cash_drawer,
+        schema=OPEN_CASH_DRAWER_SCHEMA,
+    )
+    _LOGGER.debug("Registered service %s.%s", DOMAIN, SERVICE_OPEN_CASH_DRAWER)
+
 
 async def async_unload_services(hass: HomeAssistant) -> None:
     """Unload all services when the last config entry is removed."""
@@ -290,4 +306,5 @@ async def async_unload_services(hass: HomeAssistant) -> None:
     hass.services.async_remove(DOMAIN, SERVICE_CUT)
     hass.services.async_remove(DOMAIN, SERVICE_BEEP)
     hass.services.async_remove(DOMAIN, SERVICE_RESET)
+    hass.services.async_remove(DOMAIN, SERVICE_OPEN_CASH_DRAWER)
     _LOGGER.debug("Unloaded all %s services", DOMAIN)

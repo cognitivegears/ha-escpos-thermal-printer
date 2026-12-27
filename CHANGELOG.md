@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Cash drawer support.** New `escpos_printer.open_cash_drawer` action
+  pulses the printer's drawer-kick connector (the RJ11/RJ12 port marked DK).
+  `pin` picks pin 2 (default, the standard drawer pin) or pin 5, and
+  `pulse_ms` sets the on-time (2-510 ms, default 100 ms, the same pulse
+  python-escpos's `cashdraw()` sends). The same pulse can drive a 24 V
+  relay, door strike, or buzzer. Also available as an "Open cash drawer"
+  device action and an "Open cash drawer" button on the device page; the
+  button is disabled by default because most printers have nothing on the
+  drawer port. The action needs a target or `broadcast: true`; it never
+  falls back to every printer. Not available on Bluetooth LE printers. The
+  pulse command was checked over Ethernet on an Epson TM-T20II and a Rongta
+  RP850.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added

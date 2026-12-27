@@ -60,7 +60,8 @@ that stored `device_id` prints to both, not just the new target.
 
 ### Broadcast to all printers
 
-Omit `target:` (and the `broadcast` field) to send to every loaded entry, kept for backward compatibility:
+Omit `target:` (and the `broadcast` field) to send to every loaded entry, kept for backward compatibility
+(`open_cash_drawer` is the exception and rejects such a call):
 
 ```yaml
 service: escpos_printer.print_text

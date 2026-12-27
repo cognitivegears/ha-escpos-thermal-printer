@@ -106,7 +106,9 @@ async def test_ble_config_flow_and_print_service(hass):  # type: ignore[no-untyp
         assert _MAC not in str(diag)
         (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
         actions = await async_get_actions(hass, device.id)
-        assert {"beep", "cut", "reset"}.isdisjoint(action["type"] for action in actions)
+        assert {"beep", "cut", "reset", "open_cash_drawer"}.isdisjoint(
+            action["type"] for action in actions
+        )
         caps = await async_get_action_capabilities(
             hass, next(action for action in actions if action["type"] == "print_text")
         )
@@ -323,6 +325,8 @@ async def test_ble_batch_rasterizes_qr_barcode_and_styled_text(hass):  # type: i
         await adapter.cut(hass, mode="full")
     with pytest.raises(HomeAssistantError, match="ble_unsupported"):
         await adapter.reset(hass)
+    with pytest.raises(HomeAssistantError, match="ble_unsupported"):
+        await adapter.open_cash_drawer(hass)
 
 
 async def test_ble_gatt_rejects_wrong_service_and_bad_status(hass):  # type: ignore[no-untyped-def]

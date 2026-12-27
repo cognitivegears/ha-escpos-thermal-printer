@@ -1861,6 +1861,54 @@ reset:
       selector:
         boolean: {}
 
+open_cash_drawer:
+  name: Open Cash Drawer
+  description: >-
+    Fire one pulse on the printer's drawer-kick connector (the RJ11/RJ12
+    port marked DK) to open a cash drawer. The same pulse can drive a 24 V
+    relay, door strike, or buzzer wired between pin 4 (+24 V) and the
+    selected pin. The pins switch 24 V solenoid power: never connect them
+    to logic-level inputs. Select a target — printer device, entity, area,
+    floor, or label — or set broadcast: true. Nothing happens without one.
+  target:
+    entity:
+      domain: notify
+      integration: escpos_printer
+  fields:
+    broadcast:
+      name: Broadcast
+      description: >
+        Explicitly pulse the drawer port of every configured printer.
+        Mutually exclusive with any target (device, entity, area, floor, or
+        label). This action needs either a target or broadcast: true.
+      default: false
+      selector:
+        boolean: {}
+    pin:
+      name: Pin
+      description: >-
+        Connector pin to pulse. Pin 2 is the standard cash drawer pin; pin 5
+        is the second drive output (a second drawer, or another device).
+      default: 2
+      selector:
+        select:
+          options:
+            - "2"
+            - "5"
+    pulse_ms:
+      name: Pulse Length
+      description: >-
+        How long the pin stays on, in milliseconds (2 ms steps). 100 ms opens
+        most drawers.
+      default: 100
+      selector:
+        number:
+          min: 2
+          max: 510
+          step: 2
+          unit_of_measurement: ms
+          mode: box
+
 print_message:
   name: Print Formatted Message
   description: >

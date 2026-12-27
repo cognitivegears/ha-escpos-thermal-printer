@@ -19,6 +19,7 @@ from custom_components.escpos_printer.button import (
     EscposBeepButton,
     EscposCutButton,
     EscposFeedButton,
+    EscposOpenCashDrawerButton,
     EscposSamplePrintButton,
 )
 from custom_components.escpos_printer.sensor import (
@@ -56,6 +57,7 @@ def _make_entities() -> dict[str, Any]:
         "button.cut": EscposCutButton(hass, _FakeEntry()),
         "button.beep": EscposBeepButton(hass, _FakeEntry()),
         "button.sample_print": EscposSamplePrintButton(hass, _FakeEntry()),
+        "button.open_cash_drawer": EscposOpenCashDrawerButton(hass, _FakeEntry()),
     }
 
 

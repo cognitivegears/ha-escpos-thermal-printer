@@ -1,6 +1,6 @@
 # Services
 
-The integration registers these services. All printer services accept Home Assistant's standard `target:` block (devices, entities, areas, floors, labels — new in 1.2.0) and continue to accept the legacy `device_id` field in `data:` — existing automations need no changes. A `broadcast: true` flag explicitly prints to every configured printer (`broadcast` and any target are mutually exclusive). Omitting both also prints to all printers, but that implicit fallback is deprecated and will be removed in 2.0.0 — logging a warning when more than one printer is configured until then. See [multi-printer.md](multi-printer.md).
+The integration registers these services. All printer services accept Home Assistant's standard `target:` block (devices, entities, areas, floors, labels — new in 1.2.0) and continue to accept the legacy `device_id` field in `data:` — existing automations need no changes. A `broadcast: true` flag explicitly prints to every configured printer (`broadcast` and any target are mutually exclusive). Omitting both also prints to all printers, but that implicit fallback is deprecated and will be removed in 2.0.0 — logging a warning when more than one printer is configured until then. `open_cash_drawer` is the exception: it always needs a target or `broadcast: true`. See [multi-printer.md](multi-printer.md).
 
 ## escpos_printer.print_text
 
@@ -271,6 +271,61 @@ action: escpos_printer.reset
 target:
   entity_id: notify.esc_pos_printer_192_168_1_100_9100
 ```
+
+## escpos_printer.open_cash_drawer
+
+Pulses the printer's drawer-kick connector (the RJ11/RJ12 jack marked
+**DK**) to open a cash drawer.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| pin | int | `2` (default, the standard cash drawer pin) or `5` (the second drive output) |
+| pulse_ms | int | On-time in milliseconds, 2–510 in 2 ms steps (default 100) |
+
+```yaml
+action: escpos_printer.open_cash_drawer
+target:
+  entity_id: notify.receipt_printer
+data:
+  pin: 2
+```
+
+Unlike the other actions, this one never falls back to every printer: select a
+target or set `broadcast: true`, otherwise the call is rejected. Bluetooth LE
+printers have no drawer port and don't support it: if a call includes one (with
+`broadcast: true`, say), the other printers still pulse, but the call ends with
+an error. Select the printers with a drawer instead.
+
+The device page also has an **Open cash drawer** button (pin 2, 100 ms). It
+is disabled by default; enable it under the printer's entities if a drawer
+is connected.
+
+**Other uses.** The connector pulls pin 2 or pin 5 to ground for the pulse
+length, with +24 V available on pin 4. A 24 V relay coil, door strike, or
+buzzer wired between pin 4 and pin 2 (or 5) is switched exactly like a
+drawer solenoid, so the action works as a timed trigger for those too.
+
+| Pin | Function |
+|-----|----------|
+| 1 | Frame ground |
+| 2 | Drive output 1 (pulse pulls it to ground) |
+| 3 | Drawer-open sense input |
+| 4 | +24 V |
+| 5 | Drive output 2 |
+| 6 | Signal ground |
+
+> **Warning:** these pins carry 24 V solenoid power, not logic-level
+> signals. Never connect them directly to a microcontroller or other logic
+> input, and never short pin 4 to ground (it can blow the printer's fuse).
+> The output is pulse-only: there is no way to hold a pin on.
+
+> **Don't rely on this to secure a door.** A successful call means the command
+> was sent, not that anything opened. If a network printer drops off just as the
+> pulse is sent, the pulse can arrive late, once the connection comes back. A
+> printer that is out of paper or has its cover open may also hold the pulse
+> back until that is fixed.
+> Don't retry automatically after an error either: with several printers, the
+> ones that worked would pulse again.
 
 ## escpos_printer.calibration_print
 

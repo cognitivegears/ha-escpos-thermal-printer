@@ -65,7 +65,9 @@ from ..const import (
     ATTR_NATIVE,
     ATTR_OUTPUT_PATH,
     ATTR_PADDING,
+    ATTR_PIN,
     ATTR_POS,
+    ATTR_PULSE_MS,
     ATTR_REPEAT,
     ATTR_ROTATION,
     ATTR_ROW_SEPARATORS,
@@ -107,6 +109,7 @@ from ..security import (
     MAX_BEEP_DURATION,
     MAX_BEEP_TIMES,
     MAX_BOX_WIDTH,
+    MAX_DRAWER_PULSE_MS,
     MAX_FEED_LINES,
     MAX_FONT_PATH_LENGTH,
     MAX_FONT_SIZE_PT,
@@ -119,6 +122,7 @@ from ..security import (
     MAX_TABLE_ROWS,
     MAX_TEXT_LENGTH,
     MAX_URL_LENGTH,
+    MIN_DRAWER_PULSE_MS,
 )
 
 # `device_id` is a free-form field used by handlers to target a specific
@@ -171,6 +175,19 @@ def _reject_broadcast_with_target(value: dict[Any, Any]) -> dict[Any, Any]:
 def _with_target_validation(schema_dict: dict[Any, Any]) -> vol.All:
     """Wrap a global-service schema dict with the broadcast/target mutex check."""
     return vol.All(vol.Schema(schema_dict), _reject_broadcast_with_target)
+
+
+def _require_target(value: dict[Any, Any]) -> dict[Any, Any]:
+    """Reject a call with neither a target nor `broadcast: true`.
+
+    For actions that switch hardware: the deprecated "no target means every
+    printer" fallback could open a drawer or door nobody asked for.
+    """
+    if not value.get("broadcast") and not any(value.get(k) for k in _TARGET_KEYS):
+        raise vol.Invalid(
+            "select a target (device/entity/area/floor/label) or set 'broadcast: true'"
+        )
+    return value
 
 
 # Alignment / underline / cut / size enums shared across services.
@@ -830,6 +847,20 @@ BEEP_SCHEMA = _with_target_validation(
 RESET_SCHEMA = _with_target_validation({**_TARGET_FIELDS})
 
 
+OPEN_CASH_DRAWER_SCHEMA = vol.All(
+    _with_target_validation(
+        {
+            **_TARGET_FIELDS,
+            vol.Optional(ATTR_PIN, default=2): vol.All(vol.Coerce(int), vol.In([2, 5])),
+            vol.Optional(ATTR_PULSE_MS): vol.All(
+                vol.Coerce(int), vol.Range(min=MIN_DRAWER_PULSE_MS, max=MAX_DRAWER_PULSE_MS)
+            ),
+        }
+    ),
+    _require_target,
+)
+
+
 # Schema for the notify entity's `print_message` action. Wrapped in
 # `cv.make_entity_service_schema` by the notify platform itself, so we
 # only export the inner dict here.
@@ -859,6 +890,7 @@ __all__ = [
     "CALIBRATION_PRINT_SCHEMA",
     "CUT_SCHEMA",
     "FEED_SCHEMA",
+    "OPEN_CASH_DRAWER_SCHEMA",
     "PREVIEW_BOX_SCHEMA",
     "PREVIEW_IMAGE_SCHEMA",
     "PREVIEW_TABLE_SCHEMA",

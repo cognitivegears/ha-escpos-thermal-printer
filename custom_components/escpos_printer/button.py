@@ -1,4 +1,4 @@
-"""Button platform: Feed, Cut, Beep, Sample test print on the device page."""
+"""Button platform: Feed, Cut, Beep, Sample test print, Open cash drawer."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ async def async_setup_entry(  # type: ignore[no-untyped-def]
     buttons = [EscposFeedButton(hass, entry), EscposSamplePrintButton(hass, entry)]
     if CONF_BLE_PROFILE not in entry.data:
         buttons[1:1] = [EscposCutButton(hass, entry), EscposBeepButton(hass, entry)]
+        buttons.append(EscposOpenCashDrawerButton(hass, entry))
     async_add_entities(buttons)
 
 
@@ -107,3 +108,17 @@ class EscposSamplePrintButton(_EscposButton):
 
     async def _press(self) -> None:
         await async_print_sample(self._hass, self._entry)
+
+
+class EscposOpenCashDrawerButton(_EscposButton):
+    """Pulse drawer-kick pin 2 (the standard cash-drawer pin).
+
+    Disabled by default: most printers have nothing on the drawer port,
+    and a button that silently does nothing on them is clutter.
+    """
+
+    _attr_translation_key = "open_cash_drawer"
+    _attr_entity_registry_enabled_default = False
+
+    async def _press(self) -> None:
+        await self._entry.runtime_data.adapter.open_cash_drawer(self._hass)
