@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0-beta.4] - 2026-12-26
+
+### Fixed
+
+- Prints to the Luck Jingle L2 no longer fail with "did not acknowledge the print
+  job". The printer ignored the first question sent right after connecting, so
+  Bluetooth LE status and model questions are now repeated if there is no quick
+  reply.
+
 ## [1.4.0-beta.3] - 2026-12-26
 
 ### Added
