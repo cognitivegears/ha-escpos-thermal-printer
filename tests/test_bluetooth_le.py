@@ -947,3 +947,32 @@ async def test_a_proxy_connection_leaves_bluez_alone_and_finds_the_name(hass):  
         async with ble_transport.open_ble_printer(hass, _MAC, 1) as link:
             assert link.advertised_name == "LuckP_L2_0001"
     prefer.assert_not_called()
+
+
+@pytest.mark.parametrize("ignored", [1, 2])
+async def test_a_print_survives_a_printer_ignoring_its_first_commands(ignored):  # type: ignore[no-untyped-def]
+    """The Luck Jingle L2 does not answer a command sent right after connecting."""
+    writer = SimpleNamespace(
+        properties=["write-without-response"], max_write_without_response_size=200
+    )
+    client = AsyncMock()
+    link = BlePrinterLink(client, writer)
+    sent = []
+
+    async def send(_writer, payload, **_kwargs):
+        sent.append(bytes(payload))
+        if len(sent) <= ignored:
+            return
+        if payload == b"\x10\xff\x40":
+            link.received(writer, bytearray(b"\x00"))
+        elif payload == b"\x10\xff\xf1\x45":
+            link.received(writer, bytearray(b"\xaa"))
+
+    client.write_gatt_char.side_effect = send
+    raster = b"\x1dv0\x00\x48\x00\x01\x00" + bytes(72)
+    with patch.object(ble_transport, "_QUERY_WAITS", (0.05, 0.05, 0.05)):
+        await link.print_job(get_ble_profiles()["luckjingle_l2"], raster, 240, None)
+    assert sent.count(b"\x10\xff\x40") == ignored + 1
+    # Only the question is repeated, never anything that prints.
+    assert b"".join(sent).count(raster) == 1
+    assert sent.count(b"\x10\xff\xf1\x45") == 1

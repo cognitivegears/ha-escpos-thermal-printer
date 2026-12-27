@@ -57,6 +57,7 @@ _MAX_CHUNK = 200
 _COMPRESSED_CHUNK = 100
 _COMPRESSED_CHUNK_DELAY = 0.04
 _REPLY_TIMEOUT = 5
+_QUERY_WAITS = (1, 1, 3)  # seconds; adds up to _REPLY_TIMEOUT
 _PRINT_TIMEOUT = 60
 _FATAL_STATUS = 0x56  # Cover open, paper out, or printhead overheated.
 
@@ -232,6 +233,16 @@ class BlePrinterLink:
         except TimeoutError as err:
             raise TimeoutError(f"No reply to BLE command {command.hex(' ')}") from err
 
+    async def query(self, command: bytes, accepts: Callable[[bytes], bool]) -> bytes:
+        """Ask a question that changes nothing, repeating it if there is no quick reply.
+
+        The Luck Jingle L2 ignores a command sent right after connecting.
+        """
+        for wait in _QUERY_WAITS[:-1]:
+            with suppress(TimeoutError):
+                return await self.request(command, accepts, wait)
+        return await self.request(command, accepts, _QUERY_WAITS[-1])
+
     async def read_model(self) -> str:
         """Read the model name without altering printer settings."""
 
@@ -242,7 +253,7 @@ class BlePrinterLink:
                 len(name) >= 2 and name != b"OK" and name.isascii() and name.decode().isprintable()
             )
 
-        response = await self.request(b"\x10\xff\x20\xf0", is_name)
+        response = await self.query(b"\x10\xff\x20\xf0", is_name)
         return response.decode("ascii").strip("\x00\r\n ")
 
     async def print_job(
@@ -254,7 +265,7 @@ class BlePrinterLink:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="ble_use_4777_profile"
             )
-        (status,) = await self.request(
+        (status,) = await self.query(
             b"\x10\xff\x40", lambda data: len(data) == 1 and data[0] < 0x80
         )
         if status & _FATAL_STATUS:
