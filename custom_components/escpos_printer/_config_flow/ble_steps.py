@@ -170,6 +170,11 @@ class BleFlowMixin:
                 ],
                 profiles,
             )
+            # After merging, which relies on one sighting having no name.
+            named = [
+                (ble_transport.name_from_scanners(self.hass, bluetooth, name, info.address), info)
+                for name, info in named
+            ]
             # Only likely printers by default; with none in sight, or on request, show all.
             show_all = getattr(self, "_ble_show_all", False)
             likely = [item for item in named if _looks_like_printer(item[0], item[1], profiles)]

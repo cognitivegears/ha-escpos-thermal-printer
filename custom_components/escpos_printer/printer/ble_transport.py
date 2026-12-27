@@ -96,19 +96,28 @@ def advertised_name(info: Any, fallback: str = "") -> str:
     """
     name = str(getattr(info, "name", "") or fallback)
     address = str(getattr(info, "address", ""))
-    if name.upper() != address.upper() and (cleaned := _clean_name(name)):
+    if not is_unknown_name(name) and (cleaned := _clean_name(name)):
         return cleaned
     raw = getattr(info, "raw", None)
     if isinstance(raw, bytes | bytearray) and (
         recovered := _name_from_raw_advertisement(bytes(raw))
     ):
         return recovered
-    # A dual-mode printer may leave its name out of the advertisement. BlueZ can still
-    # know it; for a nameless device it reports the address with dashes instead.
-    known = getattr(getattr(info, "device", None), "name", None)
-    if isinstance(known, str) and not is_unknown_name(known.replace("-", ":")):
-        return _clean_name(known) or address
     return address
+
+
+def name_from_scanners(hass: HomeAssistant, bluetooth: Any, name: str, address: str) -> str:
+    """Replace an unknown ``name`` with the one a scanner's own device entry holds.
+
+    A dual-mode printer may leave its name out of the advertisement, which is all
+    Home Assistant passes on, while BlueZ knows it from Bluetooth Classic.
+    """
+    if is_unknown_name(name):
+        for found in bluetooth.async_scanner_devices_by_address(hass, address, connectable=True):
+            known = _clean_name(found.ble_device.name or "")
+            if not is_unknown_name(known):
+                return known
+    return name
 
 
 class BleNotVisibleError(BleakError):
@@ -329,6 +338,7 @@ async def open_ble_printer(
         raise BleNotVisibleError("BLE printer is not visible to a connectable scanner")
     info = bluetooth.async_last_service_info(hass, mac, connectable=True) if bluetooth else None
     printer_name = advertised_name(info, device.name) if info else device.name
+    printer_name = name_from_scanners(hass, bluetooth, printer_name or "", mac)
     details = getattr(device, "details", None)
     if isinstance(details, dict) and (path := details.get("path")):  # a local adapter
         await prefer_le_bearer(path)
@@ -338,7 +348,7 @@ async def open_ble_printer(
         )
     try:
         write, notify = _uart(client, profile)
-        link = BlePrinterLink(client, write, printer_name or "")
+        link = BlePrinterLink(client, write, printer_name)
         async with asyncio.timeout(_REPLY_TIMEOUT):
             await client.start_notify(notify, link.received)
         yield link

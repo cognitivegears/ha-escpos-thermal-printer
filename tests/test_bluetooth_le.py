@@ -604,7 +604,9 @@ def test_junk_after_the_name_is_cut_off():
     assert advertised_name(raw) == "CRAFTS&CO|4777_BLE"
 
 
-@pytest.mark.parametrize("name", ["", " ", "5E:55:09:00:CF:8E", "5e:55:09:00:cf:8e"])
+@pytest.mark.parametrize(
+    "name", ["", " ", "5E:55:09:00:CF:8E", "5e:55:09:00:cf:8e", "5E-55-09-00-CF-8E"]
+)
 def test_a_4777_without_a_usable_name_gets_the_common_firmware_variant(name):
 
     assert craftsco_4777_variant(name, "") == "compressed"
@@ -620,11 +622,14 @@ def _info(name, address, services=()):
     return SimpleNamespace(name=name, address=address, service_uuids=list(services), raw=None)
 
 
-def _choices(infos, show_all=False):
+def _choices(infos, show_all=False, scanners=lambda *_args, **_kwargs: []):
     from custom_components.escpos_printer._config_flow.ble_steps import BleFlowMixin
     from custom_components.escpos_printer.capabilities.ble_profiles import get_ble_profiles
 
-    api = SimpleNamespace(async_discovered_service_info=lambda hass, connectable: infos)
+    api = SimpleNamespace(
+        async_discovered_service_info=lambda hass, connectable: infos,
+        async_scanner_devices_by_address=scanners,
+    )
     flow = SimpleNamespace(hass=None, _ble_show_all=show_all)
     with patch.object(ble_transport, "bluetooth_api", return_value=api):
         return [
@@ -817,18 +822,34 @@ async def test_ble_status_check_is_skipped_while_printing(hass):  # type: ignore
     assert adapter.get_status() is None
 
 
-def test_a_name_only_bluez_knows_is_used():
+def _scanners(**names):
+    """Scanner lookup where each scanner's own device entry may hold a name."""
+    by_address = {key.replace("_", ":"): name for key, name in names.items()}
+    return lambda hass, address, connectable: [
+        SimpleNamespace(ble_device=SimpleNamespace(name=by_address.get(address)))
+    ]
+
+
+@pytest.mark.parametrize("advertised", [_MAC, _MAC.replace(":", "-"), ""])
+def test_a_name_only_the_scanner_knows_is_listed(advertised):
     """The Luck Jingle L2 leaves its name out of the advertisement."""
-
-    def info(known):
-        return SimpleNamespace(
-            name=_MAC, address=_MAC, raw=None, device=SimpleNamespace(name=known)
-        )
-
-    assert ble_transport.advertised_name(info("LuckP_L2_0001")) == "LuckP_L2_0001"
+    infos = [_info(advertised, _MAC), _info("Soundbar", "00:21:7E:57:A7:77")]
+    choices = _choices(infos, scanners=_scanners(AA_BB_CC_DD_EE_FF="LuckP_L2_0001"))
+    assert choices[0] == (_MAC, f"LuckP_L2_0001 ({_MAC})")
+    assert "00:21:7E:57:A7:77" not in dict(choices)
     # BlueZ calls a nameless device by its address with dashes.
-    assert ble_transport.advertised_name(info(_MAC.replace(":", "-"))) == _MAC
-    assert ble_transport.advertised_name(info(None)) == _MAC
+    nameless = _choices(infos, scanners=_scanners(AA_BB_CC_DD_EE_FF=_MAC.replace(":", "-")))
+    assert (_MAC, f"{_MAC} ({_MAC})") in nameless
+
+
+@pytest.mark.parametrize("separator", [":", "-"])
+def test_siblings_merge_when_the_scanner_knows_both_names(separator):
+    ble, named = "5E:55:09:00:CF:8E", "55:55:09:00:CF:8E"
+    infos = [_info("CRAFTS&CO|4777", named), _info(ble.replace(":", separator), ble)]
+    scanners = _scanners(
+        **dict.fromkeys(("5E_55_09_00_CF_8E", "55_55_09_00_CF_8E"), "CRAFTS&CO|4777")
+    )
+    assert [value for value, _ in _choices(infos, scanners=scanners)] == [ble, "refresh"]
 
 
 @pytest.mark.parametrize("replies", [(b"L2",), (b"OK", b"L2")])
@@ -895,3 +916,34 @@ async def test_a_local_printer_is_told_to_connect_over_le_first(hass):  # type: 
 async def test_failing_to_prefer_le_is_not_an_error(bus):  # type: ignore[no-untyped-def]
     with patch.object(bluez, "_connect_system_bus", AsyncMock(return_value=bus)):
         await bluez.prefer_le_bearer("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF")
+
+
+async def test_a_hanging_bluez_is_given_up_on(hass):  # type: ignore[no-untyped-def]
+    bus = Mock(call=AsyncMock(side_effect=lambda _message: asyncio.sleep(60)))
+    with (
+        patch.object(bluez, "_connect_system_bus", AsyncMock(return_value=bus)),
+        patch.object(bluez, "_PREFER_LE_TIMEOUT", 0.01),
+    ):
+        async with asyncio.timeout(1):
+            await bluez.prefer_le_bearer("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF")
+    bus.disconnect.assert_called_once()
+
+
+async def test_a_proxy_connection_leaves_bluez_alone_and_finds_the_name(hass):  # type: ignore[no-untyped-def]
+    api = _visible_api()
+    device = SimpleNamespace(name=_MAC.replace(":", "-"), details={"source": "proxy"})
+    api.async_ble_device_from_address.return_value = device
+    api.async_scanner_devices_by_address = _scanners(AA_BB_CC_DD_EE_FF="LuckP_L2_0001")
+    client = AsyncMock()
+    writer = SimpleNamespace(
+        properties=["write-without-response"], max_write_without_response_size=200
+    )
+    with (
+        patch.object(ble_transport, "bluetooth_api", return_value=api),
+        patch.object(ble_transport, "prefer_le_bearer") as prefer,
+        patch.object(ble_transport, "_uart", return_value=(writer, writer)),
+        patch("bleak_retry_connector.establish_connection", return_value=client),
+    ):
+        async with ble_transport.open_ble_printer(hass, _MAC, 1) as link:
+            assert link.advertised_name == "LuckP_L2_0001"
+    prefer.assert_not_called()

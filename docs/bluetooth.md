@@ -3,7 +3,7 @@
 ## Bluetooth Low Energy (BLE)
 
 Only the Crafts&Co 4777 (firmware V3.20) is confirmed on hardware. The Fichero
-D11s and Fichero 3561 profiles are not yet confirmed. If you try one, please
+D11s, Fichero 3561 and Luck Jingle L2 profiles are not yet confirmed. If you try one, please
 report the result in [issue #233](https://github.com/cognitivegears/ha-escpos-thermal-printer/issues/233).
 
 1. Set up Home Assistant's [Bluetooth integration](https://www.home-assistant.io/integrations/bluetooth/)
@@ -73,6 +73,9 @@ The L2 supports both Bluetooth Classic and BLE. With a local adapter, the
 integration asks BlueZ 5.80 or later to connect it over BLE. If setup still says
 that the printer did not respond, run `bluetoothctl bearer <address> le` on the
 host and try again.
+
+BlueZ remembers this setting. To use the same printer over Bluetooth Classic
+later, run `bluetoothctl bearer <address> last-used` first.
 
 ### Fichero Mini Pocket Printer (3561)
 

@@ -20,11 +20,14 @@ def is_craftsco_4777_name(name: str) -> bool:
     return name.casefold().startswith((_CRAFTSCO_4777_LEGACY, _CRAFTSCO_4777_AIYIN))
 
 
-_ADDRESS = re.compile(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", re.IGNORECASE)
+_ADDRESS = re.compile(r"[0-9a-f]{2}([:-][0-9a-f]{2}){5}", re.IGNORECASE)
 
 
 def is_unknown_name(name: str) -> bool:
-    """Whether ``name`` is empty or only the address a Bluetooth stack falls back to."""
+    """Whether ``name`` is empty or only the address a Bluetooth stack falls back to.
+
+    BlueZ writes that address with dashes.
+    """
     return not name.strip() or _ADDRESS.fullmatch(name.strip()) is not None
 
 

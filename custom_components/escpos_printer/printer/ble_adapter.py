@@ -160,7 +160,7 @@ class BleRasterJob(Escpos):
             )
         if style.get("bold"):
             bitmap = ImageChops.darker(bitmap, ImageChops.offset(bitmap, 1, 0))
-        if underline := style.get("underline"):
+        if underline := self._profile.scaled(style.get("underline") or 0):
             # Underline every rendered line, including the ones a long line wraps into.
             line_height = _text_line_height(font_size) * scale_y
             for bottom in range(line_height, bitmap.height + 1, line_height):
@@ -181,7 +181,7 @@ class BleRasterJob(Escpos):
                 translation_key="ble_image_too_wide",
                 translation_placeholders={"width": str(self.width)},
             )
-        code.box_size = min(size, self.width // modules)
+        code.box_size = min(self._profile.scaled(size), self.width // modules)
         self._flush_spacing()
         with code.make_image().get_image() as image:
             self.image(image)
