@@ -1,0 +1,9 @@
+{
+  "name": "Luck Jingle L2",
+  "width": 576,
+  "dpi": 304,
+  "tear_feed": 240,
+  "dialect": "lujiang",
+  "advertisement_prefixes": ["LuckP_L2"],
+  "model_names": ["L2"]
+}

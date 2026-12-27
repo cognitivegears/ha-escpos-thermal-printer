@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 
 _LOGGER = logging.getLogger(__name__)
-_LINE_DOTS = 24
+_LINE_DOTS = 24  # at 203 dpi, like the other sizes passed to profile.scaled()
 # The status probe connects over GATT, which is slower than a TCP probe but must not
 # hold the adapter lock (and delay queued prints) for the full configured timeout.
 _STATUS_PROBE_TIMEOUT = 8.0
@@ -63,6 +63,7 @@ class BleRasterJob(Escpos):
 
     def __init__(self, profile: BlePrinterProfile) -> None:
         super().__init__()
+        self._profile = profile
         self.width = profile.width
         self._max_rows = profile.label_rows or MAX_PROCESSED_HEIGHT
         self._is_label = bool(profile.label_rows)
@@ -77,7 +78,7 @@ class BleRasterJob(Escpos):
         raise HomeAssistantError(translation_domain=DOMAIN, translation_key="ble_unsupported")
 
     def _dpi(self) -> int:
-        return 203
+        return self._profile.dpi
 
     def line_spacing(self, spacing: int | None = None, divisor: int = 180) -> None:
         """Ignore ESC/POS line spacing; text is rasterized."""
@@ -124,7 +125,7 @@ class BleRasterJob(Escpos):
 
     def ln(self, count: int = 1) -> None:
         """Queue line spacing; trailing spacing uses the printer's paper feed."""
-        self.feed_dots += _LINE_DOTS * count
+        self.feed_dots += self._profile.scaled(_LINE_DOTS) * count
 
     def control(self, ctl: str, count: int = 1, tab_size: int = 4) -> None:
         """Queue line feeds from the shared control service."""
@@ -145,7 +146,7 @@ class BleRasterJob(Escpos):
         style = self._text_style
         scale_x = style.get("width", 1)
         scale_y = style.get("height", 1)
-        font_size = 16 if style.get("font") == "b" else 19
+        font_size = self._profile.scaled(16 if style.get("font") == "b" else 19)
         text = txt.removesuffix("\n")
         self._flush_spacing()
         with render_text_image(
@@ -201,7 +202,7 @@ class BleRasterJob(Escpos):
         """Return the trailing feed, allowing enough paper to tear a receipt."""
         if self._is_label:
             return 0
-        return max(80 if self._rows else 0, self.feed_dots)
+        return max(self._profile.tear_feed if self._rows else 0, self.feed_dots)
 
 
 class BlePrinterAdapter(EscposPrinterAdapterBase):

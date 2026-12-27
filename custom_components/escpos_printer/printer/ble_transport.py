@@ -17,10 +17,12 @@ from bleak.exc import BleakError
 from bleak.uuids import normalize_uuid_str
 from homeassistant.exceptions import HomeAssistantError
 
+from ..bluez import prefer_le_bearer
 from ..capabilities.ble_profiles import (
     CRAFTSCO_4777_DIALECT,
     craftsco_4777_variant,
     is_craftsco_4777_name,
+    is_unknown_name,
 )
 from ..const import DOMAIN
 
@@ -101,6 +103,11 @@ def advertised_name(info: Any, fallback: str = "") -> str:
         recovered := _name_from_raw_advertisement(bytes(raw))
     ):
         return recovered
+    # A dual-mode printer may leave its name out of the advertisement. BlueZ can still
+    # know it; for a nameless device it reports the address with dashes instead.
+    known = getattr(getattr(info, "device", None), "name", None)
+    if isinstance(known, str) and not is_unknown_name(known.replace("-", ":")):
+        return _clean_name(known) or address
     return address
 
 
@@ -221,7 +228,10 @@ class BlePrinterLink:
 
         def is_name(data: bytes) -> bool:
             name = data.strip(b"\x00\r\n ")
-            return len(name) > 2 and name.isascii() and name.decode().isprintable()
+            # The Luck Jingle L2 answers just "L2".
+            return (
+                len(name) >= 2 and name != b"OK" and name.isascii() and name.decode().isprintable()
+            )
 
         response = await self.request(b"\x10\xff\x20\xf0", is_name)
         return response.decode("ascii").strip("\x00\r\n ")
@@ -319,6 +329,9 @@ async def open_ble_printer(
         raise BleNotVisibleError("BLE printer is not visible to a connectable scanner")
     info = bluetooth.async_last_service_info(hass, mac, connectable=True) if bluetooth else None
     printer_name = advertised_name(info, device.name) if info else device.name
+    details = getattr(device, "details", None)
+    if isinstance(details, dict) and (path := details.get("path")):  # a local adapter
+        await prefer_le_bearer(path)
     async with asyncio.timeout(timeout):
         client = await establish_connection(
             BleakClientWithServiceCache, device, "BLE printer", max_attempts=2

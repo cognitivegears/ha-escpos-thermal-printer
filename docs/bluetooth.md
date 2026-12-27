@@ -62,6 +62,18 @@ open the integration entry's menu, choose **Reconfigure**, and select
 the 4777 profile. The address and existing entities carry over.
 [Fichero Printer app](https://play.google.com/store/apps/details?id=com.lj.fichero)
 
+### Luck Jingle L2
+
+Choose **Luck Jingle L2** if the Bluetooth name begins with `LuckP_L2`.
+Double-press the power button to print a page that shows the name. The profile
+prints 576 dots across at 304 dpi. The width was measured on an L2 with firmware
+V1.04; printing through the finished profile is not yet confirmed.
+
+The L2 supports both Bluetooth Classic and BLE. With a local adapter, the
+integration asks BlueZ 5.80 or later to connect it over BLE. If setup still says
+that the printer did not respond, run `bluetoothctl bearer <address> le` on the
+host and try again.
+
 ### Fichero Mini Pocket Printer (3561)
 
 Choose **Fichero Mini Pocket Printer (3561)** for the 203 dpi model. This

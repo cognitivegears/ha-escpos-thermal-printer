@@ -231,7 +231,7 @@ class BleFlowMixin:
             CONF_CODEPAGE: "UTF-8",
             CONF_DEFAULT_CUT: "none",
             CONF_DETECTED_MODEL: profile.name,
-            CONF_LINE_WIDTH: profile.width // 12,
+            CONF_LINE_WIDTH: profile.columns,
         }
         if entry is not None:
             previous = profiles.get(entry.data.get(CONF_BLE_PROFILE, ""))

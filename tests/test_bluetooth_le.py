@@ -18,7 +18,7 @@ from PIL import Image
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.escpos_printer import _bluetooth_config
+from custom_components.escpos_printer import _bluetooth_config, bluez
 from custom_components.escpos_printer._config_flow import ble_steps
 from custom_components.escpos_printer.capabilities.ble_profiles import (
     BlePrinterProfile,
@@ -815,3 +815,83 @@ async def test_ble_status_check_is_skipped_while_printing(hass):  # type: ignore
             await adapter._status_check(hass)
     opened.assert_not_called()
     assert adapter.get_status() is None
+
+
+def test_a_name_only_bluez_knows_is_used():
+    """The Luck Jingle L2 leaves its name out of the advertisement."""
+
+    def info(known):
+        return SimpleNamespace(
+            name=_MAC, address=_MAC, raw=None, device=SimpleNamespace(name=known)
+        )
+
+    assert ble_transport.advertised_name(info("LuckP_L2_0001")) == "LuckP_L2_0001"
+    # BlueZ calls a nameless device by its address with dashes.
+    assert ble_transport.advertised_name(info(_MAC.replace(":", "-"))) == _MAC
+    assert ble_transport.advertised_name(info(None)) == _MAC
+
+
+@pytest.mark.parametrize("replies", [(b"L2",), (b"OK", b"L2")])
+async def test_a_two_character_model_name_is_accepted(replies):  # type: ignore[no-untyped-def]
+    writer = SimpleNamespace(
+        properties=["write-without-response"], max_write_without_response_size=200
+    )
+    client = AsyncMock()
+    link = BlePrinterLink(client, writer)
+
+    async def send(*_args, **_kwargs):
+        for reply in replies:
+            link.received(writer, bytearray(reply))
+
+    client.write_gatt_char.side_effect = send
+    model = await link.read_model()
+    assert model == "L2"
+    assert get_ble_profiles()["luckjingle_l2"].matches_model(model)
+
+
+def test_a_300_dpi_profile_prints_text_at_the_same_physical_size():
+    profile = get_ble_profiles()["luckjingle_l2"]
+    assert profile.columns == get_ble_profiles()["luckprinter_384"].columns == 32
+    heights = {}
+    for key in ("luckprinter_384", "luckjingle_l2"):
+        job = BleRasterJob(get_ble_profiles()[key])
+        job.text("M" * 32)
+        stride, heights[key] = unpack("<HH", job.raster()[4:8])
+        assert stride == job.width // 8
+    # 10 mm of paper was too short to tear an L2 receipt; this is 20 mm.
+    assert job.paper_feed() == 240
+    # 32 characters still fit on one line, about 1.5 times as many dots tall.
+    assert heights["luckjingle_l2"] / heights["luckprinter_384"] == pytest.approx(1.5, abs=0.1)
+
+
+async def test_a_local_printer_is_told_to_connect_over_le_first(hass):  # type: ignore[no-untyped-def]
+    path = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF"
+    api = _visible_api()
+    api.async_last_service_info.return_value = None
+    api.async_ble_device_from_address.return_value = SimpleNamespace(
+        name="LuckP_L2_0001", details={"path": path}
+    )
+    bus = Mock(call=AsyncMock(return_value=Mock(error_name=None)))
+
+    async def connect(*_args, **_kwargs):
+        (message,) = bus.call.await_args.args
+        assert (message.path, message.member) == (path, "Set")
+        interface, name, value = message.body
+        assert (interface, name, value.value) == ("org.bluez.Device1", "PreferredBearer", "le")
+        raise BleakError("stop here")
+
+    with (
+        patch.object(ble_transport, "bluetooth_api", return_value=api),
+        patch.object(bluez, "_connect_system_bus", AsyncMock(return_value=bus)),
+        patch("bleak_retry_connector.establish_connection", side_effect=connect),
+        pytest.raises(BleakError, match="stop here"),
+    ):
+        async with ble_transport.open_ble_printer(hass, _MAC, 1):
+            pass
+    bus.disconnect.assert_called_once()
+
+
+@pytest.mark.parametrize("bus", [None, Mock(call=AsyncMock(side_effect=OSError("no bus")))])
+async def test_failing_to_prefer_le_is_not_an_error(bus):  # type: ignore[no-untyped-def]
+    with patch.object(bluez, "_connect_system_bus", AsyncMock(return_value=bus)):
+        await bluez.prefer_le_bearer("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF")

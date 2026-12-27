@@ -59,9 +59,20 @@ class BlePrinterProfile:
     width: int
     dialect: str
     label_rows: int = 0
+    dpi: int = 203
+    tear_feed: int = 80  # dots fed after a receipt so it can be torn off
     advertisement_prefixes: tuple[str, ...] = ()
     model_names: tuple[str, ...] = ()
     preferred_write_uuid: str | None = None
+
+    def scaled(self, dots: int) -> int:
+        """Convert a 203 dpi dot count so it prints at the same physical size."""
+        return round(dots * self.dpi / 203)
+
+    @property
+    def columns(self) -> int:
+        """Characters of standard text that fit on one line."""
+        return self.width * 203 // (self.dpi * 12)
 
     def matches_advertisement(self, name: str) -> bool:
         """Return whether the advertised name suggests this profile."""
@@ -89,6 +100,8 @@ def get_ble_profiles() -> dict[str, BlePrinterProfile]:
             width=data["width"],
             dialect=data["dialect"],
             label_rows=data.get("label_rows", 0),
+            dpi=data.get("dpi", 203),
+            tear_feed=data.get("tear_feed", 80),
             advertisement_prefixes=tuple(data.get("advertisement_prefixes", ())),
             model_names=tuple(data.get("model_names", ())),
             preferred_write_uuid=data.get("preferred_write_uuid"),

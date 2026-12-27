@@ -21,6 +21,7 @@ Functions:
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 from typing import Any
@@ -28,6 +29,8 @@ from typing import Any
 from .security import validate_bluetooth_mac
 
 _LOGGER = logging.getLogger(__name__)
+
+_PREFER_LE_TIMEOUT = 3.0
 
 
 # Class-of-Device — Major Device Class field (bits 8-12).
@@ -88,6 +91,38 @@ async def _connect_system_bus() -> Any | None:
     except Exception as exc:
         _LOGGER.info("System D-Bus not reachable (%s); skipping bluez query", exc)
         return None
+
+
+async def prefer_le_bearer(device_path: str) -> None:
+    """Have bluez connect a dual-mode printer over LE instead of Bluetooth Classic.
+
+    A printer that supports both is otherwise connected over Classic, where the
+    GATT services are missing. Failing is fine: LE-only printers and bluez
+    before 5.80 have no such setting.
+    """
+    try:
+        async with asyncio.timeout(_PREFER_LE_TIMEOUT):
+            bus = await _connect_system_bus()
+            if bus is None:
+                return
+            try:
+                from dbus_fast import Message, Variant  # noqa: PLC0415
+
+                reply = await bus.call(
+                    Message(
+                        destination="org.bluez",
+                        path=device_path,
+                        interface="org.freedesktop.DBus.Properties",
+                        member="Set",
+                        signature="ssv",
+                        body=["org.bluez.Device1", "PreferredBearer", Variant("s", "le")],
+                    )
+                )
+                _LOGGER.debug("Preferring LE for a BLE printer: %s", reply.error_name or "ok")
+            finally:
+                bus.disconnect()
+    except Exception as exc:
+        _LOGGER.debug("Could not prefer LE for a BLE printer: %s", exc)
 
 
 async def _get_managed_objects(bus: Any) -> dict[str, Any] | None:
