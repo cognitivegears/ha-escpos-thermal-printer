@@ -86,6 +86,9 @@ results here, and enable the sense input for USB if polling works.
       input if it passes
 - [ ] Hardware check in Home Assistant on both test printers (pulse with the
       pull-up, sense with the jumper) before release
+- [ ] Pulse with the cover open and with no paper: is it refused, dropped, or
+      held until the printer is ready again? If it is held, consider the
+      real-time pulse (`DLE DC4 1`) or refusing while the printer is offline
 
 ## Design direction
 

@@ -292,7 +292,9 @@ data:
 
 Unlike the other actions, this one never falls back to every printer: select a
 target or set `broadcast: true`, otherwise the call is rejected. Bluetooth LE
-printers have no drawer port and don't support it.
+printers have no drawer port and don't support it: if a call includes one (with
+`broadcast: true`, say), the other printers still pulse, but the call ends with
+an error. Select the printers with a drawer instead.
 
 The device page also has an **Open cash drawer** button (pin 2, 100 ms). It
 is disabled by default; enable it under the printer's entities if a drawer
@@ -319,7 +321,9 @@ drawer solenoid, so the action works as a timed trigger for those too.
 
 > **Don't rely on this to secure a door.** A successful call means the command
 > was sent, not that anything opened. If a network printer drops off just as the
-> pulse is sent, the pulse can arrive late, once the connection comes back.
+> pulse is sent, the pulse can arrive late, once the connection comes back. A
+> printer that is out of paper or has its cover open may also hold the pulse
+> back until that is fixed.
 > Don't retry automatically after an error either: with several printers, the
 > ones that worked would pulse again.
 
