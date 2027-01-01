@@ -1,0 +1,8 @@
+{
+  "name": "Fichero A4 Printer (6181)",
+  "width": 1648,
+  "dialect": "fichero_a4",
+  "max_density": 4,
+  "advertisement_prefixes": ["FICHERO_6181"],
+  "model_names": ["FICHERO_6181"]
+}

@@ -42,6 +42,29 @@ This profile is not yet confirmed on hardware. Please report results in [issue #
 [Action product page](https://www.action.com/de-de/p/3212141/fichero-etikettendrucker/)
 · [D11s protocol reference](https://github.com/0xMH/fichero-printer/blob/main/docs/PROTOCOL.md)
 
+### Fichero A4 Printer (6181)
+
+Choose **Fichero A4 Printer (6181)** for Action article 3216789, a
+thermal printer for A4 roll paper. Choose the `FICHERO_6181_BLE` entry;
+`FICHERO_6181` is the Classic Bluetooth one. The printhead is 1648 dots
+(206 mm) wide at 203 dpi, and the print density has five levels.
+
+A page is sent as one raster, followed by a feed of at least 20 mm so
+that it can be torn off at the bar. The printer has to receive data as
+fast as it prints, about 80 rows (10 mm) per second. The raster therefore
+goes out without pauses through a local adapter, and with a pause of only
+8 ms per 200 bytes through a Bluetooth proxy. In tests with slower
+transfers, pages had faint dotted copies of rows from about 12 mm earlier,
+or broke off. After a page breaks off, switch the printer off and on.
+
+Like the label printer, it accepts only one Bluetooth connection at a
+time. Another Bluetooth connection held open on the same adapter can slow
+the transfer down.
+
+This profile printed a 40 cm page (3200 rows) as one raster on hardware,
+through a local Bluetooth adapter. Printing through a Bluetooth proxy
+still needs confirmation on hardware.
+
 ### Continuous-paper profiles
 
 The **LuckPrinter (384 dots, continuous paper)** profile is for continuous-paper

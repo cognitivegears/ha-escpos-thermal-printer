@@ -41,6 +41,7 @@ from custom_components.escpos_printer.printer.ble_transport import BlePrinterLin
 from custom_components.escpos_printer.sample_print import async_print_sample
 
 _MAC = "AA:BB:CC:DD:EE:FF"
+_A4_STOP = b"\x10\xff\xfe\x45"
 _MODEL = BlePrinterProfile(
     name="Pocket printer", width=384, dialect="lujiang", model_names=("DP_D1",)
 )
@@ -686,6 +687,192 @@ def test_adapters_report_the_label_geometry_for_design_tools():
     roll = adapter(BlePrinterProfile(name="Roll", width=384, dialect="lujiang"))
     assert (label.get_profile_pixel_width(), label.get_profile_label_height()) == (96, 240)
     assert (roll.get_profile_pixel_width(), roll.get_profile_label_height()) == (384, None)
+
+
+def test_fichero_a4_profile_maps_the_density_range():
+    """The A4 printer has five darkness levels, the label printers three."""
+    profiles = get_ble_profiles()
+    a4 = profiles["fichero_a4_6181"]
+    assert (a4.width, a4.dialect, a4.max_density, a4.label_rows) == (1648, "fichero_a4", 4, 0)
+    assert a4.matches_advertisement("FICHERO_6181_BLE")
+    job = BleRasterJob(a4)
+    job.set(density=8)
+    assert job.density == 4
+    job.set(density=4)
+    assert job.density == 2
+    label = BleRasterJob(profiles["fichero_label_d11s"])
+    label.set(density=8)
+    assert label.density == 2
+
+
+class _BlueZ:
+    """A BlueZ backend: the characteristic reports MTU 23 until it is acquired."""
+
+    _mtu_size = None
+
+    def __init__(self, error=None):
+        self._error = error
+
+    async def _acquire_mtu(self):
+        if self._error is not None:
+            raise self._error
+        self._mtu_size = 500
+
+
+def _fichero_a4_link(backend=None, max_write=20):
+    """A link to a fake A4 printer, by default on BlueZ, and the payloads written to it."""
+    char = SimpleNamespace(
+        properties=["write-without-response"], max_write_without_response_size=max_write
+    )
+    client = AsyncMock()
+    client._backend = backend or _BlueZ()
+    link = BlePrinterLink(client, char, "FICHERO_6181_BLE")
+    writes = []
+    replies = {b"\x10\xff\x40": b"\x00", b"\x10\xff\x10\x00\x03": b"OK", _A4_STOP: b"\xaa"}
+
+    async def send(_, payload, *, response):
+        writes.append(bytes(payload))
+        if payload == _A4_STOP:
+            # Notices sent while printing do not end the job.
+            link.received(char, bytearray(b"\xfb\x03"))
+        if reply := replies.get(bytes(payload)):
+            link.received(char, bytearray(reply))
+
+    client.write_gatt_char.side_effect = send
+    return link, writes
+
+
+async def test_fichero_a4_prints_a_page_as_one_raster():
+    """A long page goes out in one unpaced raster, followed by the feed command."""
+    profile = get_ble_profiles()["fichero_a4_6181"]
+    link, writes = _fichero_a4_link()
+    job = BleRasterJob(profile)
+    with Image.new("L", (profile.width, 300), 255) as image:
+        image.paste(0, (0, 0, 400, 300))
+        job.image(image)
+    raster = job.raster()
+    assert unpack("<HH", raster[4:8]) == (profile.width // 8, 300)
+
+    with patch.object(ble_transport.asyncio, "sleep", new=AsyncMock()) as sleep:
+        await link.print_job(profile, raster, job.paper_feed(), 3)
+
+    setup = [
+        b"\x10\xff\x40",
+        b"\x10\xff\x10\x00\x03",
+        b"\x10\xff\xfe\x01",
+        bytes(12),
+        b"\x10\xff\x10\x03\x01",
+    ]
+    # 160 rows (20 mm) clear the tear bar.
+    finish = [b"\x10\xff\xf0\xa0\x00", _A4_STOP]
+    chunks = writes[len(setup) : -len(finish)]
+    assert writes == [*setup, *chunks, *finish]
+    assert b"".join(chunks) == raster
+    assert 20 < max(map(len, chunks)) <= 200
+    # Only the commands are paced; raster chunks follow each other directly.
+    assert sleep.await_args_list.count(((0.02,), {})) == len(setup) + len(finish)
+
+
+def _raster_chunks(writes):
+    """The packets of the raster, without the commands around it."""
+    start = next(i for i, payload in enumerate(writes) if payload.startswith(b"\x1dv0"))
+    return writes[start:-2]
+
+
+async def test_fichero_a4_pauses_briefly_through_a_proxy():
+    """A proxy gets a short pause after every packet, but data faster than it prints."""
+    profile = get_ble_profiles()["fichero_a4_6181"]
+    stride = profile.width // 8
+    link, writes = _fichero_a4_link(backend=SimpleNamespace(), max_write=497)
+    raster = b"\x1dv0\x00" + pack("<HH", stride, 300) + bytes(range(206)) * 300
+    with patch.object(ble_transport.asyncio, "sleep", new=AsyncMock()) as sleep:
+        await link.print_job(profile, raster, 0, None)
+
+    chunks = _raster_chunks(writes)
+    assert b"".join(chunks) == raster
+    delay = ble_transport._A4_PROXY_DELAY
+    assert sleep.await_args_list.count(((delay,), {})) == len(chunks)
+    # It prints about 80 rows per second and must not run out of data.
+    assert len(chunks[0]) / delay / stride > 100
+
+
+@pytest.mark.parametrize("error", [BleakError("gone"), AssertionError("no MTU"), TimeoutError()])
+async def test_fichero_a4_prints_without_the_real_mtu(error):
+    """If BlueZ does not tell the MTU, the page goes out in small packets, still unpaced."""
+    profile = get_ble_profiles()["fichero_a4_6181"]
+    link, writes = _fichero_a4_link(backend=_BlueZ(error))
+    raster = b"\x1dv0\x00" + pack("<HH", profile.width // 8, 30) + bytes(range(206)) * 30
+    with patch.object(ble_transport.asyncio, "sleep", new=AsyncMock()) as sleep:
+        await link.print_job(profile, raster, 0, None)
+
+    chunks = _raster_chunks(writes)
+    assert b"".join(chunks) == raster
+    assert max(map(len, chunks)) == 20
+    # One pause for each command, none for the raster.
+    assert sleep.await_args_list.count(((0.02,), {})) == len(writes) - len(chunks)
+
+
+async def test_fichero_a4_feeds_without_a_page():
+    """A feed on its own moves the paper as far as asked."""
+    profile = get_ble_profiles()["fichero_a4_6181"]
+    link, writes = _fichero_a4_link()
+    job = BleRasterJob(profile)
+    job.ln(3)
+    with patch.object(ble_transport.asyncio, "sleep", new=AsyncMock()):
+        await link.print_job(profile, job.raster(), job.paper_feed(), None)
+    assert writes[-2:] == [b"\x10\xff\xf0" + pack("<H", job.feed_dots), _A4_STOP]
+    assert not any(payload.startswith(b"\x1dv0") for payload in writes)
+
+
+async def test_fichero_a4_waits_longer_for_longer_pages():
+    """The end of a page is acknowledged only once it is printed."""
+    profile = get_ble_profiles()["fichero_a4_6181"]
+    link, _ = _fichero_a4_link()
+    timeouts = []
+    request = link.request
+
+    async def record(command, accepts, timeout=ble_transport._REPLY_TIMEOUT):
+        if command == _A4_STOP:
+            timeouts.append(timeout)
+        return await request(command, accepts, timeout)
+
+    header = b"\x1dv0\x00" + pack("<HH", profile.width // 8, 2400)
+    with (
+        patch.object(ble_transport.asyncio, "sleep", new=AsyncMock()),
+        patch.object(link, "request", record),
+    ):
+        await link.print_job(profile, header + bytes(2400 * profile.width // 8), 0, None)
+    # A full A4 page took 33 s on the printer.
+    assert timeouts == [pytest.approx(140)]
+
+
+@pytest.mark.parametrize(
+    ("reply", "error"),
+    [
+        ("FICHERO_6181", None),
+        # The narrow label printer, chosen by mistake.
+        ("D11s", "ble_model_mismatch"),
+        (TimeoutError("No reply to BLE command 10 ff 20 f0"), "ble_cannot_connect"),
+    ],
+)
+async def test_fichero_a4_setup_checks_the_model_reply(reply, error):
+    """Only the A4 printer is set up with the 1648-dot profile."""
+    link = AsyncMock()
+    link.advertised_name = "FICHERO_6181_BLE"
+    link.read_model.side_effect = [reply]
+
+    @asynccontextmanager
+    async def open_link(*args):
+        yield link
+
+    with (
+        patch.object(ble_steps, "bluetooth_api", return_value=Mock()),
+        patch.object(ble_steps, "open_ble_printer", open_link),
+    ):
+        result = await ble_steps.BleFlowMixin._probe_ble_model(
+            SimpleNamespace(hass=None), _MAC, 1, get_ble_profiles()["fichero_a4_6181"]
+        )
+    assert result == error
 
 
 def test_integration_imports_without_bleak():

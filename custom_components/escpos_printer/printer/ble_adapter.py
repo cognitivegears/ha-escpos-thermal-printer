@@ -67,6 +67,7 @@ class BleRasterJob(Escpos):
         self.width = profile.width
         self._max_rows = profile.label_rows or MAX_PROCESSED_HEIGHT
         self._is_label = bool(profile.label_rows)
+        self._max_density = profile.max_density
         self._rows = 0
         self._pixels = bytearray()
         self._align = "left"
@@ -91,7 +92,8 @@ class BleRasterJob(Escpos):
         self._align = kwargs.get("align", "left")
         self._text_style = kwargs
         if (density := kwargs.get("density")) is not None:
-            self.density = min(2, max(0, round(density * 2 / 8)))
+            top = self._max_density
+            self.density = min(top, max(0, round(density * top / 8)))
 
     def _add_rows(self, count: int) -> None:
         if self._rows + count > self._max_rows:
