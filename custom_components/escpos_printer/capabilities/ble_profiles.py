@@ -10,6 +10,7 @@ import re
 from typing import Literal
 
 CRAFTSCO_4777_DIALECT = "craftsco_4777"
+FICHERO_A4_DIALECT = "fichero_a4"
 _CRAFTSCO_4777_LEGACY = "crafts&co|4777"
 _CRAFTSCO_4777_AIYIN = "crafts&co_4777"
 type CraftsCo4777Variant = Literal["compressed", "lujiang", "aiyin"]
@@ -67,6 +68,7 @@ class BlePrinterProfile:
     advertisement_prefixes: tuple[str, ...] = ()
     model_names: tuple[str, ...] = ()
     preferred_write_uuid: str | None = None
+    max_density: int = 2
 
     def scaled(self, dots: int) -> int:
         """Convert a 203 dpi dot count so it prints at the same physical size."""
@@ -103,6 +105,7 @@ def get_ble_profiles() -> dict[str, BlePrinterProfile]:
             width=data["width"],
             dialect=data["dialect"],
             label_rows=data.get("label_rows", 0),
+            max_density=data.get("max_density", 2),
             dpi=data.get("dpi", 203),
             tear_feed=data.get("tear_feed", 80),
             advertisement_prefixes=tuple(data.get("advertisement_prefixes", ())),

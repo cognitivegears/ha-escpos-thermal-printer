@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Fichero A4 Printer (6181) BLE profile for A4 roll paper: 1648-dot pages, five density levels, and paper feed past the tear bar. Hardware-tested with a 40 cm page over a local Bluetooth adapter.
+
 - **Cash drawer support.** New `escpos_printer.open_cash_drawer` action
   pulses the printer's drawer-kick connector (the RJ11/RJ12 port marked DK).
   `pin` picks pin 2 (default, the standard drawer pin) or pin 5, and
@@ -21,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   falls back to every printer. Not available on Bluetooth LE printers. The
   pulse command was checked over Ethernet on an Epson TM-T20II and a Rongta
   RP850.
+
+### Fixed
+
+- Read the negotiated MTU from BlueZ for the A4 profile, which can report 23 bytes on the characteristic after a restart.
 
 ## [1.4.0] - 2026-12-26
 
